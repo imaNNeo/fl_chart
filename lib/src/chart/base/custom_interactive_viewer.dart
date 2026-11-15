@@ -1,7 +1,8 @@
 // coverage:ignore-file
 // This file is copied from Flutter's InteractiveViewer widget.
-// The only change is that the child is not wrapped in a `Transform` so
-// we can react to the transformation ourselves.
+// The only changes are that the child is not wrapped in a `Transform` so
+// we can react to the transformation ourselves, and the `onGesture*`
+// callbacks that are called for pointer gestures only.
 //
 // This should be removed once the official InteractiveViewer allows to disable
 // the Transform widget.
@@ -37,6 +38,9 @@ class CustomInteractiveViewer extends StatefulWidget {
     this.onInteractionEnd,
     this.onInteractionStart,
     this.onInteractionUpdate,
+    this.onGestureStart,
+    this.onGestureUpdate,
+    this.onGestureEnd,
     this.panEnabled = true,
     this.scaleEnabled = true,
     this.scaleFactor = kDefaultMouseScrollToScaleFactor,
@@ -71,6 +75,9 @@ class CustomInteractiveViewer extends StatefulWidget {
     this.onInteractionEnd,
     this.onInteractionStart,
     this.onInteractionUpdate,
+    this.onGestureStart,
+    this.onGestureUpdate,
+    this.onGestureEnd,
     this.panEnabled = true,
     this.scaleEnabled = true,
     this.scaleFactor = 200.0,
@@ -127,6 +134,18 @@ class CustomInteractiveViewer extends StatefulWidget {
   final GestureScaleStartCallback? onInteractionStart;
 
   final GestureScaleUpdateCallback? onInteractionUpdate;
+
+  /// Called like [onInteractionStart], but only for pointer gestures, not for
+  /// pointer signals such as the mouse wheel or trackpad scrolling.
+  final GestureScaleStartCallback? onGestureStart;
+
+  /// Called like [onInteractionUpdate], but only for pointer gestures, not for
+  /// pointer signals such as the mouse wheel or trackpad scrolling.
+  final GestureScaleUpdateCallback? onGestureUpdate;
+
+  /// Called like [onInteractionEnd], but only for pointer gestures, not for
+  /// pointer signals such as the mouse wheel or trackpad scrolling.
+  final GestureScaleEndCallback? onGestureEnd;
 
   final TransformationController? transformationController;
 
@@ -1029,9 +1048,18 @@ class _CustomInteractiveViewerState extends State<CustomInteractiveViewer>
       onPointerSignal: _receivedPointerSignal,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque, // Necessary when panning off screen.
-        onScaleEnd: _onScaleEnd,
-        onScaleStart: _onScaleStart,
-        onScaleUpdate: _onScaleUpdate,
+        onScaleEnd: (details) {
+          _onScaleEnd(details);
+          widget.onGestureEnd?.call(details);
+        },
+        onScaleStart: (details) {
+          _onScaleStart(details);
+          widget.onGestureStart?.call(details);
+        },
+        onScaleUpdate: (details) {
+          _onScaleUpdate(details);
+          widget.onGestureUpdate?.call(details);
+        },
         trackpadScrollCausesScale: widget.trackpadScrollCausesScale,
         trackpadScrollToScaleFactor: Offset(0, -1 / widget.scaleFactor),
         child: child,

@@ -5,6 +5,7 @@ import 'package:fl_chart/src/chart/base/axis_chart/axis_chart_data.dart';
 import 'package:fl_chart/src/chart/base/axis_chart/axis_chart_scaffold_widget.dart';
 import 'package:fl_chart/src/chart/base/axis_chart/scale_axis.dart';
 import 'package:fl_chart/src/chart/base/axis_chart/transformation_config.dart';
+import 'package:fl_chart/src/chart/base/base_chart/fl_touch_event.dart';
 import 'package:fl_chart/src/extensions/bar_chart_data_extension.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -1077,6 +1078,259 @@ void main() {
         await mouse.moveTo(between + const Offset(1, 0));
         await tester.pump();
         expect(leaf(), same(clearedLeaf));
+      });
+    });
+
+    group('pan events while scalable', () {
+      final leafFinder = find.byType(BarChartLeaf);
+
+      BarChartData chartData(
+        BarTouchData barTouchData, {
+        int rotationQuarterTurns = 0,
+      }) {
+        return BarChartData(
+          minY: 0,
+          maxY: 10,
+          titlesData: const FlTitlesData(show: false),
+          gridData: const FlGridData(show: false),
+          rotationQuarterTurns: rotationQuarterTurns,
+          barTouchData: barTouchData,
+          barGroups: List.generate(
+            5,
+            (i) => BarChartGroupData(
+              x: i,
+              barRods: [BarChartRodData(toY: 10, width: 40)],
+            ),
+          ),
+        );
+      }
+
+      TransformationController zoomedController() {
+        final controller =
+            TransformationController(Matrix4.diagonal3Values(3, 3, 1));
+        addTearDown(controller.dispose);
+        return controller;
+      }
+
+      Widget zoomedChart(
+        TransformationController controller,
+        BarChartData data,
+      ) {
+        return createTestWidget(
+          chart: BarChart(
+            data,
+            transformationConfig: FlTransformationConfig(
+              scaleAxis: FlScaleAxis.horizontal,
+              maxScale: 10,
+              transformationController: controller,
+            ),
+          ),
+        );
+      }
+
+      Future<void> drag(
+        WidgetTester tester,
+        Offset from, {
+        PointerDeviceKind kind = PointerDeviceKind.touch,
+      }) async {
+        final gesture = await tester.startGesture(from, kind: kind);
+        await tester.pump(const Duration(milliseconds: 20));
+        await gesture.moveBy(const Offset(-30, 0));
+        await gesture.moveBy(const Offset(-30, 0));
+        await gesture.up();
+        await tester.pump(const Duration(seconds: 1));
+      }
+
+      testWidgets('sends pan events when dragging a zoomed chart',
+          (tester) async {
+        final events = <(FlTouchEvent, BarTouchResponse?)>[];
+        final controller = zoomedController();
+        await tester.pumpWidget(
+          zoomedChart(
+            controller,
+            chartData(
+              BarTouchData(
+                touchCallback: (event, response) =>
+                    events.add((event, response)),
+              ),
+            ),
+          ),
+        );
+        final translationBefore = controller.value.getTranslation().x;
+
+        await drag(tester, tester.getCenter(leafFinder));
+
+        final pans = events
+            .where(
+              (e) =>
+                  e.$1 is FlPanStartEvent ||
+                  e.$1 is FlPanUpdateEvent ||
+                  e.$1 is FlPanEndEvent,
+            )
+            .toList();
+        expect(
+          pans.map((e) => e.$1.runtimeType),
+          [FlPanStartEvent, FlPanUpdateEvent, FlPanEndEvent],
+        );
+        final (start, startResponse) = pans.first;
+        expect(startResponse!.touchLocation, start.localPosition);
+        expect(controller.value.getTranslation().x, isNot(translationBefore));
+      });
+
+      testWidgets('keeps the built-in tooltip while panning a zoomed chart',
+          (tester) async {
+        final controller = zoomedController();
+        final data = chartData(BarTouchData(touchCallback: (_, __) {}));
+        await tester.pumpWidget(zoomedChart(controller, data));
+        BarChartLeaf leaf() => tester.widget<BarChartLeaf>(leafFinder);
+        List<List<int>> showing() => leaf()
+            .data
+            .barGroups
+            .map((group) => List.of(group.showingTooltipIndicators))
+            .toList();
+        final rect = tester.getRect(leafFinder);
+        final group0 = Offset(
+          rect.left + data.calculateGroupsX(rect.width * 3)[0],
+          rect.center.dy,
+        );
+
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        addTearDown(mouse.removePointer);
+        await mouse.addPointer(location: rect.topLeft - const Offset(10, 10));
+        await mouse.moveTo(group0);
+        await tester.pump();
+        final showingBefore = showing();
+        expect(showingBefore[0], [0]);
+
+        await mouse.down(group0);
+        await tester.pump(const Duration(milliseconds: 20));
+        await mouse.moveBy(const Offset(-30, 0));
+        await mouse.moveBy(const Offset(-30, 0));
+        await tester.pump();
+        expect(showing(), showingBefore);
+
+        await mouse.up();
+        await tester.pump(const Duration(seconds: 1));
+        expect(showing(), showingBefore);
+      });
+
+      testWidgets(
+          'handles its own pan events after becoming scalable during a drag',
+          (tester) async {
+        var scaleAxis = FlScaleAxis.none;
+        late StateSetter setScaleAxis;
+        final controller = TransformationController();
+        addTearDown(controller.dispose);
+        final data = chartData(BarTouchData(touchCallback: (_, __) {}));
+        await tester.pumpWidget(
+          MaterialApp(
+            home: StatefulBuilder(
+              builder: (context, setState) {
+                setScaleAxis = setState;
+                return BarChart(
+                  data,
+                  transformationConfig: FlTransformationConfig(
+                    scaleAxis: scaleAxis,
+                    transformationController: controller,
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+        List<List<int>> showing() => tester
+            .widget<BarChartLeaf>(leafFinder)
+            .data
+            .barGroups
+            .map((group) => group.showingTooltipIndicators)
+            .toList();
+        final rect = tester.getRect(leafFinder);
+
+        final gesture = await tester.startGesture(
+          Offset(
+            rect.left + data.calculateGroupsX(rect.width)[0],
+            rect.center.dy,
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 20));
+        await gesture.moveBy(const Offset(0, 20));
+        await gesture.moveBy(const Offset(0, 10));
+        await tester.pump();
+        expect(showing()[0], [0]);
+
+        setScaleAxis(() => scaleAxis = FlScaleAxis.horizontal);
+        await tester.pump();
+        await gesture.moveBy(const Offset(0, 10));
+        await gesture.up();
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(showing().every((rods) => rods.isEmpty), isTrue);
+      });
+
+      testWidgets('positions forwarded pan events in a rotated chart',
+          (tester) async {
+        final pans = <FlPanStartEvent>[];
+        final controller = zoomedController();
+        await tester.pumpWidget(
+          zoomedChart(
+            controller,
+            chartData(
+              BarTouchData(
+                touchCallback: (event, _) {
+                  if (event is FlPanStartEvent) pans.add(event);
+                },
+              ),
+              rotationQuarterTurns: 1,
+            ),
+          ),
+        );
+        final press = tester.getCenter(leafFinder);
+        final leafBox = tester.renderObject<RenderBox>(leafFinder);
+
+        await drag(tester, press);
+
+        expect(pans, hasLength(1));
+        expect(
+          pans.single.localPosition,
+          leafBox.globalToLocal(press + const Offset(-30, 0)),
+        );
+      });
+
+      testWidgets(
+          'gives forwarded pan ends a velocity in the coordinates of a rotated chart',
+          (tester) async {
+        final pans = <FlTouchEvent>[];
+        final controller = zoomedController();
+        await tester.pumpWidget(
+          zoomedChart(
+            controller,
+            chartData(
+              BarTouchData(
+                touchCallback: (event, _) {
+                  if (event is FlPanUpdateEvent || event is FlPanEndEvent) {
+                    pans.add(event);
+                  }
+                },
+              ),
+              rotationQuarterTurns: 1,
+            ),
+          ),
+        );
+
+        await tester.fling(leafFinder, const Offset(-200, 0), 3000);
+        await tester.pumpAndSettle();
+
+        final delta = pans.whereType<FlPanUpdateEvent>().first.details.delta;
+        final velocity = pans
+            .whereType<FlPanEndEvent>()
+            .single
+            .details
+            .velocity
+            .pixelsPerSecond;
+        expect(delta.dx, closeTo(0, 1e-6));
+        expect(delta.dy, isNot(closeTo(0, 1e-6)));
+        expect(velocity.dx, closeTo(0, 1e-6));
+        expect(velocity.dy.sign, delta.dy.sign);
       });
     });
   });
