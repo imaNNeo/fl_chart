@@ -102,10 +102,12 @@ class RenderRadarChart extends RenderBaseChart<RadarTouchResponse> {
 
   @override
   bool hitTestSelf(Offset position) {
-    if (!targetData.radarTouchData.enabled) {
+    if (!targetData.radarTouchData.enabled || data.dataSets.isEmpty) {
       return false;
     }
-    return super.hitTestSelf(position);
+    final viewSize = mockTestSize ?? size;
+    return painter.isInsideRadarBorder(position, viewSize, paintHolder) ||
+        painter.handleTouch(position, viewSize, paintHolder) != null;
   }
 
   @override

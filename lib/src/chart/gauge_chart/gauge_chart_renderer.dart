@@ -90,6 +90,16 @@ class RenderGaugeChart extends RenderBaseChart<GaugeTouchResponse> {
   }
 
   @override
+  bool hitTestSelf(Offset position) {
+    if (!targetData.gaugeTouchData.enabled) {
+      return false;
+    }
+    final ring =
+        painter.handleTouch(position, mockTestSize ?? size, paintHolder);
+    return ring != null && ring.touchedRingIndex != -1;
+  }
+
+  @override
   GaugeTouchResponse getResponseAtLocation(Offset localPosition) {
     return GaugeTouchResponse(
       touchLocation: localPosition,
