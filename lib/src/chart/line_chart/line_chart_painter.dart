@@ -4,6 +4,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:fl_chart/src/chart/base/axis_chart/axis_chart_extensions.dart';
 import 'package:fl_chart/src/chart/base/axis_chart/axis_chart_painter.dart';
 import 'package:fl_chart/src/chart/base/base_chart/base_chart_painter.dart';
+import 'package:fl_chart/src/extensions/fl_titles_data_extension.dart';
 import 'package:fl_chart/src/extensions/paint_extension.dart';
 import 'package:fl_chart/src/extensions/path_extension.dart';
 import 'package:fl_chart/src/extensions/text_align_extension.dart';
@@ -72,20 +73,7 @@ class LineChartPainter extends AxisChartPainter<LineChartData> {
         ..clipRect(Offset.zero & canvasWrapper.size);
     }
     if (data.clipData.any && holder.chartVirtualRect == null) {
-      // A clip needs no offscreen layer, save() is enough. The first clip
-      // keeps the area the layer bounds used to limit drawing to.
-      canvasWrapper
-        ..save()
-        ..clipRect(
-          Rect.fromLTWH(
-            0,
-            -40,
-            canvasWrapper.size.width + 40,
-            canvasWrapper.size.height + 40,
-          ),
-        );
-
-      clipToBorder(canvasWrapper, holder);
+      _clipLines(canvasWrapper, holder);
     }
     super.paint(context, canvasWrapper, holder);
     if (data.lineBarsData.isEmpty) {
@@ -194,6 +182,75 @@ class LineChartPainter extends AxisChartPainter<LineChartData> {
         holder,
       );
     }
+  }
+
+  void _clipLines(
+    CanvasWrapper canvasWrapper,
+    PaintHolder<LineChartData> holder,
+  ) {
+    // A clip needs no offscreen layer, save() is enough. The first clip
+    // keeps the area the layer bounds used to limit drawing to.
+    canvasWrapper
+      ..save()
+      ..clipRect(
+        Rect.fromLTWH(
+          0,
+          -40,
+          canvasWrapper.size.width + 40,
+          canvasWrapper.size.height + 40,
+        ),
+      );
+
+    clipToBorder(canvasWrapper, holder);
+  }
+
+  /// With [LineChartData.clipData] on, swaps the clip of the lines for one
+  /// that clips the label at the edges of the [LineChart] widget, only on the
+  /// sides that [LineChartData.clipData] clips.
+  @override
+  void beforeDrawingExtraLineLabel(
+    CanvasWrapper canvasWrapper,
+    PaintHolder<LineChartData> holder,
+  ) {
+    final clip = holder.data.clipData;
+    if (!clip.any || holder.chartVirtualRect != null) {
+      return;
+    }
+    final targetData = holder.targetData;
+    final titles = targetData.titlesData.allSidesPadding;
+    final border = targetData.borderData.isVisible()
+        ? targetData.borderData.border.dimensions.resolve(TextDirection.ltr)
+        : EdgeInsets.zero;
+    final size = canvasWrapper.size;
+    // Rect.largest stands for no clip, an infinite side would void the clip.
+    canvasWrapper
+      ..restore()
+      ..save()
+      ..clipRect(
+        Rect.fromLTRB(
+          clip.left ? -(titles.left + border.left) : Rect.largest.left,
+          clip.top ? -(titles.top + border.top) : Rect.largest.top,
+          clip.right
+              ? size.width + titles.right + border.right
+              : Rect.largest.right,
+          clip.bottom
+              ? size.height + titles.bottom + border.bottom
+              : Rect.largest.bottom,
+        ),
+      );
+  }
+
+  /// Puts back the clip of the lines.
+  @override
+  void afterDrawingExtraLineLabel(
+    CanvasWrapper canvasWrapper,
+    PaintHolder<LineChartData> holder,
+  ) {
+    if (!holder.data.clipData.any || holder.chartVirtualRect != null) {
+      return;
+    }
+    canvasWrapper.restore();
+    _clipLines(canvasWrapper, holder);
   }
 
   @visibleForTesting

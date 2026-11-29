@@ -1305,6 +1305,11 @@ class VerticalLine extends FlLine with Equatable {
 }
 
 /// Draws a title on the [HorizontalLine]
+///
+/// In a [LineChart], [LineChartData.clipData] does not clip this label to the
+/// chart's border like it clips the line; on each side that
+/// [LineChartData.clipData] clips, the label is clipped at the edge of the
+/// [LineChart] widget instead, and on the other sides it is not clipped.
 class HorizontalLineLabel extends FlLineLabel with Equatable {
   /// Draws a title on the [HorizontalLine], align it with [alignment] over the line,
   /// applies [padding] for spaces, and applies [style for changing color,
@@ -1361,6 +1366,11 @@ class HorizontalLineLabel extends FlLineLabel with Equatable {
 }
 
 /// Draws a title on the [VerticalLine]
+///
+/// In a [LineChart], [LineChartData.clipData] does not clip this label to the
+/// chart's border like it clips the line; on each side that
+/// [LineChartData.clipData] clips, the label is clipped at the edge of the
+/// [LineChart] widget instead, and on the other sides it is not clipped.
 class VerticalLineLabel extends FlLineLabel with Equatable {
   /// Draws a title on the [VerticalLine], align it with [alignment] over the line,
   /// applies [padding] for spaces, and applies [style for changing color,

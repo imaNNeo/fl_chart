@@ -240,6 +240,19 @@ abstract class AxisChartPainter<D extends AxisChartData>
     }
   }
 
+  /// Called right before an extra line label is drawn.
+  void beforeDrawingExtraLineLabel(
+    CanvasWrapper canvasWrapper,
+    PaintHolder<D> holder,
+  ) {}
+
+  /// Called right after an extra line label is drawn, it must undo what
+  /// [beforeDrawingExtraLineLabel] did to the canvas.
+  void afterDrawingExtraLineLabel(
+    CanvasWrapper canvasWrapper,
+    PaintHolder<D> holder,
+  ) {}
+
   void drawHorizontalLines(
     BuildContext context,
     CanvasWrapper canvasWrapper,
@@ -296,6 +309,10 @@ abstract class AxisChartPainter<D extends AxisChartData>
             centeredImageOffset,
             _imagePaint,
           );
+        }
+
+        if (line.label.show) {
+          beforeDrawingExtraLineLabel(canvasWrapper, holder);
         }
 
         if (line.label.show) {
@@ -357,6 +374,10 @@ abstract class AxisChartPainter<D extends AxisChartData>
                 -90,
               );
           }
+        }
+
+        if (line.label.show) {
+          afterDrawingExtraLineLabel(canvasWrapper, holder);
         }
       }
     }
@@ -422,6 +443,10 @@ abstract class AxisChartPainter<D extends AxisChartData>
         }
 
         if (line.label.show) {
+          beforeDrawingExtraLineLabel(canvasWrapper, holder);
+        }
+
+        if (line.label.show) {
           final label = line.label;
           final style =
               TextStyle(fontSize: 11, color: line.color).merge(label.style);
@@ -480,6 +505,10 @@ abstract class AxisChartPainter<D extends AxisChartData>
                 -90,
               );
           }
+        }
+
+        if (line.label.show) {
+          afterDrawingExtraLineLabel(canvasWrapper, holder);
         }
       }
     }

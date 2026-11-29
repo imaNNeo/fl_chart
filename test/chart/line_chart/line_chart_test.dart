@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+import 'dart:typed_data';
+
 import 'package:fl_chart/src/chart/base/axis_chart/axis_chart_data.dart';
 import 'package:fl_chart/src/chart/base/axis_chart/axis_chart_scaffold_widget.dart';
 import 'package:fl_chart/src/chart/base/axis_chart/scale_axis.dart';
@@ -1064,6 +1067,485 @@ void main() {
             reason: 'annotation leaked into axis area',
           );
         });
+      });
+    });
+
+    group('extra line labels with clipData (#1425)', () {
+      const blue = Color(0xFF0000FF);
+      const red = Color(0xFFFF0000);
+      bool isBlue(int r, int g, int b) => r < 80 && g < 80 && b > 200;
+      bool isRed(int r, int g, int b) => r > 200 && g < 80 && b < 80;
+
+      const clips = {
+        'all': FlClipData.all(),
+        'vertical': FlClipData.vertical(),
+        'horizontal': FlClipData.horizontal(),
+        'top': FlClipData(top: true, bottom: false, left: false, right: false),
+      };
+      const none = FlClipData.none();
+
+      Widget emptyTitle(double value, TitleMeta meta) =>
+          const SizedBox.shrink();
+
+      FlTitlesData titles(double reservedSize) {
+        AxisTitles side() => AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                reservedSize: reservedSize,
+                getTitlesWidget: emptyTitle,
+              ),
+            );
+        return FlTitlesData(
+          leftTitles: side(),
+          topTitles: side(),
+          rightTitles: side(),
+          bottomTitles: side(),
+        );
+      }
+
+      final transparentBar = LineChartBarData(
+        spots: const [FlSpot.zero, FlSpot(10, 10)],
+        color: Colors.transparent,
+        dotData: const FlDotData(show: false),
+      );
+
+      const labelStyle = TextStyle(color: blue, fontSize: 20);
+
+      HorizontalLine horizontalLine(
+        double y,
+        Alignment alignment, {
+        double fontSize = 20,
+        EdgeInsets padding = const EdgeInsets.all(6),
+        Color color = Colors.transparent,
+        double strokeWidth = 0,
+      }) =>
+          HorizontalLine(
+            y: y,
+            color: color,
+            strokeWidth: strokeWidth,
+            label: HorizontalLineLabel(
+              show: true,
+              labelResolver: (_) => 'A',
+              style: labelStyle.copyWith(fontSize: fontSize),
+              alignment: alignment,
+              padding: padding,
+            ),
+          );
+
+      VerticalLine verticalLine(
+        double x,
+        Alignment alignment, {
+        double fontSize = 20,
+        EdgeInsets padding = const EdgeInsets.all(6),
+        LabelDirection direction = LabelDirection.horizontal,
+      }) =>
+          VerticalLine(
+            x: x,
+            color: Colors.transparent,
+            strokeWidth: 0,
+            label: VerticalLineLabel(
+              show: true,
+              labelResolver: (_) => 'A',
+              style: labelStyle.copyWith(fontSize: fontSize),
+              alignment: alignment,
+              padding: padding,
+              direction: direction,
+            ),
+          );
+
+      Future<(ByteData, int)> pumpChart(
+        WidgetTester tester,
+        LineChartData data,
+      ) async {
+        final key = GlobalKey();
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Align(
+              alignment: Alignment.topLeft,
+              child: RepaintBoundary(
+                key: key,
+                child: ColoredBox(
+                  color: Colors.white,
+                  child: Padding(
+                    padding: const EdgeInsets.all(50),
+                    child: SizedBox(
+                      width: 300,
+                      height: 300,
+                      child: LineChart(data, duration: Duration.zero),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        late ByteData bytes;
+        late int width;
+        await tester.runAsync(() async {
+          final boundary =
+              key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+          final image = await boundary.toImage();
+          bytes = (await image.toByteData())!;
+          width = image.width;
+        });
+        return (bytes, width);
+      }
+
+      int countIn(
+        (ByteData, int) image,
+        Rect area,
+        bool Function(int r, int g, int b) matches,
+      ) {
+        final (bytes, width) = image;
+        var count = 0;
+        for (var y = area.top.toInt(); y < area.bottom; y++) {
+          for (var x = area.left.toInt(); x < area.right; x++) {
+            final i = (y * width + x) * 4;
+            if (matches(
+              bytes.getUint8(i),
+              bytes.getUint8(i + 1),
+              bytes.getUint8(i + 2),
+            )) {
+              count++;
+            }
+          }
+        }
+        return count;
+      }
+
+      testWidgets(
+          'labels inside the widget are drawn like with clipData.none on every side',
+          (tester) async {
+        LineChartData data(FlClipData clip, FlBorderData borderData) =>
+            LineChartData(
+              minX: 0,
+              maxX: 10,
+              minY: 0,
+              maxY: 10,
+              clipData: clip,
+              borderData: borderData,
+              gridData: const FlGridData(show: false),
+              titlesData: titles(40),
+              lineBarsData: [transparentBar],
+              extraLinesData: ExtraLinesData(
+                horizontalLines: [
+                  horizontalLine(10, Alignment.topLeft),
+                  horizontalLine(0, Alignment.bottomLeft),
+                ],
+                verticalLines: [
+                  verticalLine(
+                    0,
+                    Alignment.bottomLeft,
+                    direction: LabelDirection.vertical,
+                  ),
+                  verticalLine(10, Alignment.topRight),
+                ],
+              ),
+            );
+
+        const areas = {
+          'top': Rect.fromLTRB(50, 50, 350, 90),
+          'bottom': Rect.fromLTRB(50, 310, 350, 350),
+          'left': Rect.fromLTRB(50, 90, 90, 310),
+          'right': Rect.fromLTRB(310, 90, 350, 310),
+        };
+        final borders = {
+          'visible border': FlBorderData(border: Border.all(width: 4)),
+          'transparent border': FlBorderData(
+            border: Border.all(color: Colors.transparent, width: 4),
+          ),
+        };
+
+        final mismatches = <String>[];
+        for (final border in borders.entries) {
+          final unclipped = await pumpChart(tester, data(none, border.value));
+          for (final clip in clips.entries) {
+            final clipped =
+                await pumpChart(tester, data(clip.value, border.value));
+            for (final area in areas.entries) {
+              final expected = countIn(unclipped, area.value, isBlue);
+              final actual = countIn(clipped, area.value, isBlue);
+              if (expected == 0 || actual != expected) {
+                mismatches.add(
+                  '${clip.key}, ${border.key}, ${area.key}: '
+                  '$actual (none: $expected)',
+                );
+              }
+            }
+          }
+        }
+        expect(mismatches, isEmpty);
+      });
+
+      testWidgets(
+          'labels are clipped at the widget edge only on the sides clipData clips',
+          (tester) async {
+        LineChartData data(FlClipData clip) => LineChartData(
+              minX: 0,
+              maxX: 10,
+              minY: 0,
+              maxY: 10,
+              clipData: clip,
+              borderData: FlBorderData(show: false),
+              gridData: const FlGridData(show: false),
+              titlesData: titles(20),
+              lineBarsData: [transparentBar],
+              extraLinesData: ExtraLinesData(
+                horizontalLines: [
+                  horizontalLine(
+                    10,
+                    Alignment.topLeft,
+                    fontSize: 40,
+                    padding: const EdgeInsets.only(left: 100),
+                  ),
+                  horizontalLine(
+                    0,
+                    Alignment.bottomLeft,
+                    fontSize: 40,
+                    padding: const EdgeInsets.only(left: 100),
+                  ),
+                ],
+                verticalLines: [
+                  verticalLine(
+                    0,
+                    Alignment.centerLeft,
+                    fontSize: 40,
+                    padding: EdgeInsets.zero,
+                  ),
+                  verticalLine(
+                    10,
+                    Alignment.centerRight,
+                    fontSize: 40,
+                    padding: EdgeInsets.zero,
+                  ),
+                ],
+              ),
+            );
+
+        const rings = {
+          'top': Rect.fromLTRB(0, 0, 400, 50),
+          'bottom': Rect.fromLTRB(0, 350, 400, 400),
+          'left': Rect.fromLTRB(0, 50, 50, 350),
+          'right': Rect.fromLTRB(350, 50, 400, 350),
+        };
+
+        final unclipped = await pumpChart(tester, data(none));
+        final mismatches = <String>[];
+        for (final clip in clips.entries) {
+          final clipsSide = {
+            'top': clip.value.top,
+            'bottom': clip.value.bottom,
+            'left': clip.value.left,
+            'right': clip.value.right,
+          };
+          final clipped = await pumpChart(tester, data(clip.value));
+          for (final ring in rings.entries) {
+            final noClip = countIn(unclipped, ring.value, isBlue);
+            final actual = countIn(clipped, ring.value, isBlue);
+            final expected = clipsSide[ring.key]! ? 0 : noClip;
+            if (noClip == 0 || actual != expected) {
+              mismatches.add(
+                '${clip.key}, ${ring.key}: $actual '
+                '(expected: $expected, none: $noClip)',
+              );
+            }
+          }
+        }
+        expect(mismatches, isEmpty);
+      });
+
+      testWidgets('the labels of the issue are drawn like with clipData.none',
+          (tester) async {
+        LineChartData data(FlClipData clip) => LineChartData(
+              minX: 0,
+              maxX: 14,
+              minY: 0,
+              maxY: 4,
+              clipData: clip,
+              gridData: const FlGridData(show: false),
+              borderData: FlBorderData(
+                border: const Border(
+                  bottom: BorderSide(color: Colors.transparent, width: 4),
+                  left: BorderSide(color: Colors.transparent),
+                  right: BorderSide(color: Colors.transparent),
+                  top: BorderSide(color: Colors.transparent),
+                ),
+              ),
+              titlesData: FlTitlesData(
+                bottomTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: 32,
+                    getTitlesWidget: emptyTitle,
+                  ),
+                ),
+                leftTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: 40,
+                    getTitlesWidget: emptyTitle,
+                  ),
+                ),
+                rightTitles: const AxisTitles(),
+                topTitles: const AxisTitles(),
+              ),
+              lineBarsData: [
+                LineChartBarData(
+                  spots: const [FlSpot(0, 1), FlSpot(14, 1)],
+                  color: Colors.transparent,
+                  dotData: const FlDotData(show: false),
+                ),
+              ],
+              extraLinesData: ExtraLinesData(
+                verticalLines: [
+                  VerticalLine(
+                    x: 1,
+                    color: Colors.transparent,
+                    strokeWidth: 0,
+                    label: VerticalLineLabel(
+                      labelResolver: (_) => 'Line 2',
+                      show: true,
+                      style: const TextStyle(color: Colors.black),
+                      padding: const EdgeInsets.only(top: 10),
+                      alignment: Alignment.bottomCenter,
+                    ),
+                  ),
+                ],
+                horizontalLines: [
+                  HorizontalLine(
+                    y: 4,
+                    color: Colors.transparent,
+                    strokeWidth: 0,
+                    label: HorizontalLineLabel(
+                      labelResolver: (_) => 'Line 1',
+                      show: true,
+                      style: const TextStyle(color: Colors.black),
+                      alignment: Alignment.bottomCenter,
+                      padding: const EdgeInsets.only(top: 20),
+                    ),
+                  ),
+                ],
+              ),
+            );
+
+        Future<List<int>> paintedBounds(LineChartData data) async {
+          final key = GlobalKey();
+          await tester.pumpWidget(
+            Directionality(
+              textDirection: TextDirection.ltr,
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: Padding(
+                  padding: const EdgeInsets.all(50),
+                  child: RepaintBoundary(
+                    key: key,
+                    child: SizedBox(
+                      width: 400,
+                      height: 325,
+                      child: LineChart(data, duration: Duration.zero),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          late List<int> bounds;
+          await tester.runAsync(() async {
+            final boundary = key.currentContext!.findRenderObject()!
+                as RenderRepaintBoundary;
+            final image = await boundary.toImage();
+            final bytes = (await image.toByteData())!;
+            var count = 0;
+            var minX = image.width;
+            var minY = image.height;
+            var maxX = -1;
+            var maxY = -1;
+            for (var y = 0; y < image.height; y++) {
+              for (var x = 0; x < image.width; x++) {
+                if (bytes.getUint8((y * image.width + x) * 4 + 3) > 0) {
+                  count++;
+                  minX = math.min(minX, x);
+                  minY = math.min(minY, y);
+                  maxX = math.max(maxX, x);
+                  maxY = math.max(maxY, y);
+                }
+              }
+            }
+            bounds = [count, minX, minY, maxX, maxY];
+          });
+          return bounds;
+        }
+
+        final unclipped = await paintedBounds(data(none));
+        expect(unclipped.first, greaterThan(0));
+        expect(await paintedBounds(data(const FlClipData.all())), unclipped);
+      });
+
+      testWidgets(
+          'extra lines stay clipped to the border while their labels are not',
+          (tester) async {
+        LineChartData data(FlClipData clip) => LineChartData(
+              minX: 0,
+              maxX: 10,
+              minY: 0,
+              maxY: 10,
+              clipData: clip,
+              borderData: FlBorderData(show: false),
+              gridData: const FlGridData(show: false),
+              titlesData: titles(40),
+              lineBarsData: [transparentBar],
+              extraLinesData: ExtraLinesData(
+                horizontalLines: [
+                  horizontalLine(5, Alignment.topLeft),
+                  horizontalLine(
+                    10,
+                    Alignment.topLeft,
+                    color: red,
+                    strokeWidth: 20,
+                  ),
+                ],
+              ),
+            );
+        const abovePlot = Rect.fromLTRB(50, 50, 350, 90);
+
+        final clipped = await pumpChart(tester, data(const FlClipData.all()));
+        final unclipped = await pumpChart(tester, data(none));
+
+        expect(countIn(clipped, abovePlot, isRed), 0);
+        expect(countIn(unclipped, abovePlot, isRed), greaterThan(0));
+        expect(countIn(clipped, abovePlot, isBlue), greaterThan(0));
+      });
+
+      testWidgets('an extra line outside of the chart draws no label',
+          (tester) async {
+        const everything = Rect.fromLTRB(0, 0, 400, 400);
+        for (final clip in [const FlClipData.all(), none]) {
+          final image = await pumpChart(
+            tester,
+            LineChartData(
+              minX: 0,
+              maxX: 10,
+              minY: 0,
+              maxY: 10,
+              clipData: clip,
+              gridData: const FlGridData(show: false),
+              titlesData: titles(40),
+              lineBarsData: [transparentBar],
+              extraLinesData: ExtraLinesData(
+                horizontalLines: [
+                  horizontalLine(
+                    10.5,
+                    Alignment.topLeft,
+                    color: red,
+                    strokeWidth: 4,
+                  ),
+                ],
+              ),
+            ),
+          );
+          expect(countIn(image, everything, isBlue), 0);
+          expect(countIn(image, everything, isRed), 0);
+        }
       });
     });
   });
