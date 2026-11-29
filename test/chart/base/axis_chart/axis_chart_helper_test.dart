@@ -125,6 +125,168 @@ void main() {
         );
       }
     });
+
+    List<double> iterate(
+      double min,
+      double max, {
+      required bool minIncluded,
+      required bool maxIncluded,
+      double interval = 1,
+    }) =>
+        AxisChartHelper()
+            .iterateThroughAxis(
+              min: min,
+              max: max,
+              minIncluded: minIncluded,
+              maxIncluded: maxIncluded,
+              interval: interval,
+              baseLine: 0,
+            )
+            .take(20)
+            .toList();
+
+    group('min == max', () {
+      test('minIncluded and maxIncluded yield the value once', () {
+        for (final v in [5.0, 5.3]) {
+          expect(iterate(v, v, minIncluded: true, maxIncluded: true), [v]);
+        }
+      });
+
+      test('minIncluded without maxIncluded yields the value', () {
+        for (final v in [5.0, 5.3]) {
+          expect(iterate(v, v, minIncluded: true, maxIncluded: false), [v]);
+        }
+      });
+
+      test('maxIncluded without minIncluded yields the value', () {
+        for (final v in [5.0, 5.3]) {
+          expect(iterate(v, v, minIncluded: false, maxIncluded: true), [v]);
+        }
+      });
+
+      test('neither minIncluded nor maxIncluded yields nothing', () {
+        for (final v in [5.0, 5.3]) {
+          expect(
+            iterate(v, v, minIncluded: false, maxIncluded: false),
+            isEmpty,
+          );
+        }
+      });
+    });
+
+    for (final (min, max) in [(5.0, 5.000001), (5.3, 5.300001)]) {
+      group('$min..$max, min overlaps the first tick within epsilon', () {
+        test('minIncluded and maxIncluded yield max', () {
+          expect(
+            iterate(min, max, minIncluded: true, maxIncluded: true),
+            [max],
+          );
+        });
+
+        test('minIncluded without maxIncluded yields min', () {
+          expect(
+            iterate(min, max, minIncluded: true, maxIncluded: false),
+            [min],
+          );
+        });
+
+        test('maxIncluded without minIncluded yields max', () {
+          expect(
+            iterate(min, max, minIncluded: false, maxIncluded: true),
+            [max],
+          );
+        });
+
+        test('neither minIncluded nor maxIncluded yields nothing', () {
+          expect(
+            iterate(min, max, minIncluded: false, maxIncluded: false),
+            isEmpty,
+          );
+        });
+      });
+    }
+
+    group('4.9999995..5.0000005, min does not overlap the first tick', () {
+      const min = 4.9999995;
+      const max = 5.0000005;
+
+      test('minIncluded and maxIncluded yield min and max', () {
+        expect(
+          iterate(min, max, minIncluded: true, maxIncluded: true),
+          [min, max],
+        );
+      });
+
+      test('minIncluded without maxIncluded yields min once', () {
+        expect(
+          iterate(min, max, minIncluded: true, maxIncluded: false),
+          [min],
+        );
+      });
+
+      test('maxIncluded without minIncluded yields max', () {
+        expect(
+          iterate(min, max, minIncluded: false, maxIncluded: true),
+          [max],
+        );
+      });
+
+      test('neither minIncluded nor maxIncluded yields nothing', () {
+        expect(
+          iterate(min, max, minIncluded: false, maxIncluded: false),
+          isEmpty,
+        );
+      });
+    });
+
+    group('infinite interval', () {
+      Matcher equalsOrBothNaN(List<double> expected) =>
+          pairwiseCompare<double, double>(
+            expected,
+            (e, a) => e == a || (e.isNaN && a.isNaN),
+            'equal or both NaN',
+          );
+
+      List<double> iterateInfinite({
+        required bool minIncluded,
+        required bool maxIncluded,
+      }) =>
+          iterate(
+            0,
+            364,
+            minIncluded: minIncluded,
+            maxIncluded: maxIncluded,
+            interval: double.infinity,
+          );
+
+      test('minIncluded and maxIncluded', () {
+        expect(
+          iterateInfinite(minIncluded: true, maxIncluded: true),
+          equalsOrBothNaN([double.nan, 364]),
+        );
+      });
+
+      test('minIncluded without maxIncluded', () {
+        expect(
+          iterateInfinite(minIncluded: true, maxIncluded: false),
+          equalsOrBothNaN([double.nan]),
+        );
+      });
+
+      test('maxIncluded without minIncluded', () {
+        expect(
+          iterateInfinite(minIncluded: false, maxIncluded: true),
+          equalsOrBothNaN([364]),
+        );
+      });
+
+      test('neither minIncluded nor maxIncluded', () {
+        expect(
+          iterateInfinite(minIncluded: false, maxIncluded: false),
+          equalsOrBothNaN([]),
+        );
+      });
+    });
   });
 
   group('calcFitInsideOffset', () {
