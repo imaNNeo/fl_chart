@@ -46,6 +46,11 @@ class RadarChartPainter extends BaseChartPainter<RadarChartData> {
 
   List<RadarDataSetsPosition>? dataSetsPosition;
 
+  void dispose() {
+    _ticksTextPaint.dispose();
+    _titleTextPaint.dispose();
+  }
+
   /// Paints [RadarChartData] into the provided canvas.
   @override
   void paint(
