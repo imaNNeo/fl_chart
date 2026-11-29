@@ -1,6 +1,8 @@
+import 'package:fl_chart/src/chart/base/axis_chart/axis_chart_data.dart';
 import 'package:fl_chart/src/chart/base/axis_chart/axis_chart_scaffold_widget.dart';
 import 'package:fl_chart/src/chart/base/axis_chart/scale_axis.dart';
 import 'package:fl_chart/src/chart/base/axis_chart/transformation_config.dart';
+import 'package:fl_chart/src/chart/base/base_chart/fl_touch_event.dart';
 import 'package:fl_chart/src/chart/candlestick_chart/candlestick_chart.dart';
 import 'package:fl_chart/src/chart/candlestick_chart/candlestick_chart_data.dart';
 import 'package:fl_chart/src/chart/candlestick_chart/candlestick_chart_renderer.dart';
@@ -832,6 +834,193 @@ void main() {
         expect(chartVirtualRect.size, greaterThan(renderBox.size));
         expect(chartVirtualRect.left, isNegative);
         expect(chartVirtualRect.top, isNegative);
+      });
+    });
+
+    group('pan events while scalable', () {
+      final leafFinder = find.byType(CandlestickChartLeaf);
+
+      TransformationController zoomedController() {
+        final controller =
+            TransformationController(Matrix4.diagonal3Values(3, 3, 1));
+        addTearDown(controller.dispose);
+        return controller;
+      }
+
+      Widget zoomedChart(
+        TransformationController controller,
+        CandlestickTouchData candlestickTouchData,
+      ) {
+        return createTestWidget(
+          chart: CandlestickChart(
+            CandlestickChartData(
+              minX: 0,
+              maxX: 10,
+              minY: 0,
+              maxY: 10,
+              titlesData: const FlTitlesData(show: false),
+              gridData: const FlGridData(show: false),
+              candlestickTouchData: candlestickTouchData,
+              candlestickSpots: List.generate(
+                11,
+                (i) => CandlestickSpot(
+                  x: i.toDouble(),
+                  open: 4,
+                  high: 8,
+                  low: 2,
+                  close: 6,
+                ),
+              ),
+            ),
+            transformationConfig: FlTransformationConfig(
+              scaleAxis: FlScaleAxis.horizontal,
+              maxScale: 10,
+              transformationController: controller,
+            ),
+          ),
+        );
+      }
+
+      testWidgets('sends pan events when dragging a zoomed chart',
+          (tester) async {
+        final events = <(FlTouchEvent, CandlestickTouchResponse?)>[];
+        final controller = zoomedController();
+        await tester.pumpWidget(
+          zoomedChart(
+            controller,
+            CandlestickTouchData(
+              touchCallback: (event, response) => events.add((event, response)),
+            ),
+          ),
+        );
+        final translationBefore = controller.value.getTranslation().x;
+
+        final gesture = await tester.startGesture(tester.getCenter(leafFinder));
+        await tester.pump(const Duration(milliseconds: 20));
+        await gesture.moveBy(const Offset(-30, 0));
+        await gesture.moveBy(const Offset(-30, 0));
+        await gesture.up();
+        await tester.pump(const Duration(seconds: 1));
+
+        final pans = events
+            .where(
+              (e) =>
+                  e.$1 is FlPanStartEvent ||
+                  e.$1 is FlPanUpdateEvent ||
+                  e.$1 is FlPanEndEvent,
+            )
+            .toList();
+        expect(
+          pans.map((e) => e.$1.runtimeType),
+          [FlPanStartEvent, FlPanUpdateEvent, FlPanEndEvent],
+        );
+        final (start, startResponse) = pans.first;
+        expect(startResponse!.touchLocation, start.localPosition);
+        expect(controller.value.getTranslation().x, isNot(translationBefore));
+      });
+
+      testWidgets('keeps the built-in tooltip while panning a zoomed chart',
+          (tester) async {
+        final controller = zoomedController();
+        await tester.pumpWidget(
+          zoomedChart(
+            controller,
+            CandlestickTouchData(touchCallback: (_, __) {}),
+          ),
+        );
+        CandlestickChartData data() =>
+            tester.widget<CandlestickChartLeaf>(leafFinder).data;
+        (double?, double?) indicatorPosition() =>
+            (data().touchedPointIndicator?.x, data().touchedPointIndicator?.y);
+        final rect = tester.getRect(leafFinder);
+        final spot = Offset(rect.left + rect.width * 0.3, rect.center.dy);
+
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        addTearDown(mouse.removePointer);
+        await mouse.addPointer(location: rect.topLeft - const Offset(10, 10));
+        await mouse.moveTo(spot);
+        await tester.pump();
+        expect(data().showingTooltipIndicators, [1]);
+        expect(data().touchedPointIndicator, isNotNull);
+        final indicatorBefore = indicatorPosition();
+
+        await mouse.down(spot);
+        await tester.pump(const Duration(milliseconds: 20));
+        await mouse.moveBy(const Offset(-30, 0));
+        await mouse.moveBy(const Offset(-30, 0));
+        await tester.pump();
+        expect(data().showingTooltipIndicators, [1]);
+        expect(indicatorPosition(), indicatorBefore);
+
+        await mouse.up();
+        await tester.pump(const Duration(seconds: 1));
+        expect(data().showingTooltipIndicators, [1]);
+        expect(indicatorPosition(), indicatorBefore);
+      });
+
+      testWidgets(
+          'handles its own pan events after becoming scalable during a drag',
+          (tester) async {
+        var scaleAxis = FlScaleAxis.none;
+        late StateSetter setScaleAxis;
+        final controller = TransformationController();
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: StatefulBuilder(
+              builder: (context, setState) {
+                setScaleAxis = setState;
+                return CandlestickChart(
+                  CandlestickChartData(
+                    minX: 0,
+                    maxX: 10,
+                    minY: 0,
+                    maxY: 10,
+                    titlesData: const FlTitlesData(show: false),
+                    gridData: const FlGridData(show: false),
+                    candlestickTouchData:
+                        CandlestickTouchData(touchCallback: (_, __) {}),
+                    candlestickSpots: List.generate(
+                      11,
+                      (i) => CandlestickSpot(
+                        x: i.toDouble(),
+                        open: 4,
+                        high: 8,
+                        low: 2,
+                        close: 6,
+                      ),
+                    ),
+                  ),
+                  transformationConfig: FlTransformationConfig(
+                    scaleAxis: scaleAxis,
+                    transformationController: controller,
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+        CandlestickChartData data() =>
+            tester.widget<CandlestickChartLeaf>(leafFinder).data;
+        final rect = tester.getRect(leafFinder);
+
+        final gesture = await tester.startGesture(
+          Offset(rect.left + rect.width * 0.5, rect.center.dy),
+        );
+        await tester.pump(const Duration(milliseconds: 20));
+        await gesture.moveBy(const Offset(0, 20));
+        await gesture.moveBy(const Offset(0, 10));
+        await tester.pump();
+        expect(data().showingTooltipIndicators, [5]);
+
+        setScaleAxis(() => scaleAxis = FlScaleAxis.horizontal);
+        await tester.pump();
+        await gesture.moveBy(const Offset(0, 10));
+        await gesture.up();
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(data().showingTooltipIndicators, isEmpty);
+        expect(data().touchedPointIndicator, isNull);
       });
     });
   });

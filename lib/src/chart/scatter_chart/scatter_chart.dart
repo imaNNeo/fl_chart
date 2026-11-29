@@ -1,5 +1,6 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:fl_chart/src/chart/base/axis_chart/axis_chart_scaffold_widget.dart';
+import 'package:fl_chart/src/chart/base/base_chart/render_base_chart.dart';
 import 'package:fl_chart/src/chart/scatter_chart/scatter_chart_renderer.dart';
 import 'package:flutter/widgets.dart';
 
@@ -100,6 +101,10 @@ class _ScatterChartState extends AnimatedWidgetBaseState<ScatterChart> {
       return;
     }
     _providedTouchCallback?.call(event, touchResponse);
+
+    if (isForwardedPanEvent(event)) {
+      return;
+    }
 
     final desiredTouch = event.isInterestedForInteractions;
 

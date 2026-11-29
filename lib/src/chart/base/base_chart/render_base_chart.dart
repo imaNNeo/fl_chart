@@ -6,6 +6,14 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+final _forwardedPanEvents = Expando<bool>();
+
+/// Whether [event] was forwarded from the interactive viewer of a scalable
+/// chart by [RenderBaseChart.notifyForwardedPanEvent], rather than sent by
+/// the chart's own gesture recognizers.
+bool isForwardedPanEvent(FlTouchEvent event) =>
+    _forwardedPanEvents[event] ?? false;
+
 /// It implements shared logics between our renderers such as touch/pointer events recognition, size, layout, ...
 abstract class RenderBaseChart<R extends BaseTouchResponse> extends RenderBox
     implements MouseTrackerAnnotation {
@@ -38,11 +46,13 @@ abstract class RenderBaseChart<R extends BaseTouchResponse> extends RenderBox
   }
 
   void updateBaseTouchData(FlTouchData<R>? value) {
+    _touchEnabled = value?.enabled ?? false;
     _touchCallback = value?.touchCallback;
     _mouseCursorResolver = value?.mouseCursorResolver;
     _longPressDuration = value?.longPressDuration;
   }
 
+  bool _touchEnabled = false;
   BaseTouchCallback<R>? _touchCallback;
   MouseCursorResolver<R>? _mouseCursorResolver;
   Duration? _longPressDuration;
@@ -199,6 +209,30 @@ abstract class RenderBaseChart<R extends BaseTouchResponse> extends RenderBox
       _latestMouseCursor = _mouseCursorResolver!(event, response);
     }
   }
+
+  /// Notifies the [_touchCallback] of a pan [event] forwarded from the
+  /// interactive viewer of a scalable chart.
+  ///
+  /// Unlike [_notifyTouchEvent], it doesn't update the mouse cursor.
+  /// The touch is checked at the [FlPanStartEvent] only: once it is sent, the
+  /// updates and the end of its gesture are sent even if the touch gets
+  /// disabled, like the events of the pan recognizer.
+  void notifyForwardedPanEvent(FlTouchEvent event) {
+    if (event is FlPanStartEvent) {
+      _isForwardingPan = _touchEnabled && _touchCallback != null;
+    }
+    final touchCallback = _touchCallback;
+    if (!_isForwardingPan || touchCallback == null) {
+      return;
+    }
+    if (event is FlPanEndEvent) {
+      _isForwardingPan = false;
+    }
+    _forwardedPanEvents[event] = true;
+    touchCallback(event, getResponseAtLocation(event.localPosition!));
+  }
+
+  bool _isForwardingPan = false;
 
   /// Represents the mouse cursor style when hovers on our chart
   /// In the future we can change it runtime, for example we can turn it to

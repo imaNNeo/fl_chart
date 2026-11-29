@@ -3,6 +3,7 @@ import 'package:fl_chart/src/chart/base/axis_chart/axis_chart_scaffold_widget.da
 import 'package:fl_chart/src/chart/base/axis_chart/scale_axis.dart';
 import 'package:fl_chart/src/chart/base/axis_chart/transformation_config.dart';
 import 'package:fl_chart/src/chart/base/base_chart/base_chart_data.dart';
+import 'package:fl_chart/src/chart/base/base_chart/fl_touch_event.dart';
 import 'package:fl_chart/src/chart/line_chart/line_chart.dart';
 import 'package:fl_chart/src/chart/line_chart/line_chart_data.dart';
 import 'package:fl_chart/src/chart/line_chart/line_chart_renderer.dart';
@@ -1064,6 +1065,724 @@ void main() {
             reason: 'annotation leaked into axis area',
           );
         });
+      });
+    });
+
+    group('pan events while scalable', () {
+      bool isPan(FlTouchEvent event) =>
+          event is FlPanDownEvent ||
+          event is FlPanStartEvent ||
+          event is FlPanUpdateEvent ||
+          event is FlPanEndEvent ||
+          event is FlPanCancelEvent;
+
+      final leafFinder = find.byType(LineChartLeaf);
+
+      TransformationController zoomedController() {
+        final controller =
+            TransformationController(Matrix4.diagonal3Values(3, 3, 1));
+        addTearDown(controller.dispose);
+        return controller;
+      }
+
+      LineChart zoomedLineChart(
+        TransformationController controller,
+        LineTouchData lineTouchData, {
+        FlScaleAxis scaleAxis = FlScaleAxis.horizontal,
+        bool panEnabled = true,
+      }) {
+        return LineChart(
+          LineChartData(
+            minX: 0,
+            maxX: 10,
+            minY: 0,
+            maxY: 10,
+            titlesData: const FlTitlesData(show: false),
+            gridData: const FlGridData(show: false),
+            lineTouchData: lineTouchData,
+            lineBarsData: [
+              LineChartBarData(
+                spots: List.generate(
+                  11,
+                  (i) => FlSpot(i.toDouble(), i.toDouble()),
+                ),
+              ),
+            ],
+          ),
+          transformationConfig: FlTransformationConfig(
+            scaleAxis: scaleAxis,
+            maxScale: 10,
+            panEnabled: panEnabled,
+            transformationController: controller,
+          ),
+        );
+      }
+
+      Widget zoomedChart(
+        TransformationController controller,
+        LineTouchData lineTouchData, {
+        FlScaleAxis scaleAxis = FlScaleAxis.horizontal,
+        bool panEnabled = true,
+      }) {
+        return createTestWidget(
+          chart: zoomedLineChart(
+            controller,
+            lineTouchData,
+            scaleAxis: scaleAxis,
+            panEnabled: panEnabled,
+          ),
+        );
+      }
+
+      Future<void> drag(
+        WidgetTester tester,
+        Offset from, {
+        PointerDeviceKind kind = PointerDeviceKind.touch,
+      }) async {
+        final gesture = await tester.startGesture(from, kind: kind);
+        await tester.pump(const Duration(milliseconds: 20));
+        await gesture.moveBy(const Offset(-30, 0));
+        await gesture.moveBy(const Offset(-30, 0));
+        await gesture.up();
+        await tester.pump(const Duration(seconds: 1));
+      }
+
+      double translationX(TransformationController controller) =>
+          controller.value.getTranslation().x;
+
+      testWidgets(
+          'sends pan start, update and end when dragging a zoomed chart',
+          (tester) async {
+        final events = <FlTouchEvent>[];
+        final controller = zoomedController();
+        await tester.pumpWidget(
+          zoomedChart(
+            controller,
+            LineTouchData(touchCallback: (event, _) => events.add(event)),
+          ),
+        );
+        final translationBefore = translationX(controller);
+
+        await drag(tester, tester.getCenter(leafFinder));
+
+        expect(
+          events.where(isPan).map((event) => event.runtimeType),
+          [FlPanStartEvent, FlPanUpdateEvent, FlPanEndEvent],
+        );
+        expect(translationX(controller), isNot(translationBefore));
+      });
+
+      testWidgets('positions forwarded pan events at the focal point',
+          (tester) async {
+        final events = <(FlTouchEvent, LineTouchResponse?)>[];
+        final controller = zoomedController();
+        await tester.pumpWidget(
+          zoomedChart(
+            controller,
+            LineTouchData(
+              touchCallback: (event, response) => events.add((event, response)),
+            ),
+          ),
+        );
+        final press = tester.getCenter(leafFinder);
+        final p0 = press - tester.getTopLeft(leafFinder);
+        final expectedStartResponse = tester
+            .renderObject<RenderLineChart>(leafFinder)
+            .getResponseAtLocation(p0 + const Offset(-30, 0));
+
+        await drag(tester, press);
+
+        final pans = events.where((e) => isPan(e.$1)).toList();
+        expect(
+          pans.map((e) => e.$1.runtimeType),
+          [FlPanStartEvent, FlPanUpdateEvent, FlPanEndEvent],
+        );
+
+        final (start as FlPanStartEvent, startResponse) = pans[0];
+        expect(start.localPosition, p0 + const Offset(-30, 0));
+        expect(start.details.globalPosition, press + const Offset(-30, 0));
+        expect(startResponse!.touchLocation, start.localPosition);
+        expect(
+          startResponse.touchChartCoordinate,
+          expectedStartResponse.touchChartCoordinate,
+        );
+
+        final update = pans[1].$1 as FlPanUpdateEvent;
+        expect(update.localPosition, p0 + const Offset(-60, 0));
+        expect(update.details.globalPosition, press + const Offset(-60, 0));
+        expect(update.details.delta, const Offset(-30, 0));
+        expect(update.details.kind, PointerDeviceKind.touch);
+
+        final end = pans[2].$1 as FlPanEndEvent;
+        expect(end.localPosition, p0 + const Offset(-60, 0));
+        expect(end.details.globalPosition, press + const Offset(-60, 0));
+      });
+
+      testWidgets('positions forwarded pan events of a mouse drag',
+          (tester) async {
+        final pans = <FlTouchEvent>[];
+        final controller = zoomedController();
+        await tester.pumpWidget(
+          zoomedChart(
+            controller,
+            LineTouchData(
+              handleBuiltInTouches: false,
+              touchCallback: (event, _) {
+                if (isPan(event)) pans.add(event);
+              },
+            ),
+          ),
+        );
+
+        await drag(
+          tester,
+          tester.getCenter(leafFinder),
+          kind: PointerDeviceKind.mouse,
+        );
+
+        expect(
+          pans.map((event) => event.runtimeType),
+          [FlPanStartEvent, FlPanUpdateEvent, FlPanUpdateEvent, FlPanEndEvent],
+        );
+        expect(
+          pans.whereType<FlPanUpdateEvent>().map((e) => e.details.delta),
+          [const Offset(-30, 0), const Offset(-30, 0)],
+        );
+        expect(
+          pans.whereType<FlPanUpdateEvent>().map((e) => e.details.kind),
+          [PointerDeviceKind.mouse, PointerDeviceKind.mouse],
+        );
+        expect(
+          pans.last.localPosition! - pans.first.localPosition!,
+          const Offset(-30, 0),
+        );
+      });
+
+      testWidgets('keeps the built-in indicators while panning a zoomed chart',
+          (tester) async {
+        final controller = zoomedController();
+        await tester.pumpWidget(
+          zoomedChart(controller, LineTouchData(touchCallback: (_, __) {})),
+        );
+        LineChartLeaf leaf() => tester.widget<LineChartLeaf>(leafFinder);
+        List<List<int>> showingIndicators() => leaf()
+            .data
+            .lineBarsData
+            .map((barData) => barData.showingIndicators)
+            .toList();
+        final rect = tester.getRect(leafFinder);
+        final spot = Offset(rect.left + rect.width * 0.3, rect.center.dy);
+
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        addTearDown(mouse.removePointer);
+        await mouse.addPointer(location: rect.topLeft - const Offset(10, 10));
+        await mouse.moveTo(spot);
+        await tester.pump();
+        final tooltipsBefore = List.of(leaf().data.showingTooltipIndicators);
+        final indicatorsBefore = showingIndicators().map(List.of).toList();
+        expect(tooltipsBefore, isNotEmpty);
+
+        await mouse.down(spot);
+        await tester.pump(const Duration(milliseconds: 20));
+        await mouse.moveBy(const Offset(-30, 0));
+        await mouse.moveBy(const Offset(-30, 0));
+        await tester.pump();
+        expect(leaf().data.showingTooltipIndicators, tooltipsBefore);
+        expect(showingIndicators(), indicatorsBefore);
+
+        await mouse.up();
+        await tester.pump(const Duration(seconds: 1));
+        expect(leaf().data.showingTooltipIndicators, tooltipsBefore);
+        expect(showingIndicators(), indicatorsBefore);
+      });
+
+      testWidgets('does not ask mouseCursorResolver about forwarded pan events',
+          (tester) async {
+        var resolverCalls = 0;
+        var panResolverCalls = 0;
+        final controller = zoomedController();
+        await tester.pumpWidget(
+          zoomedChart(
+            controller,
+            LineTouchData(
+              touchCallback: (_, __) {},
+              mouseCursorResolver: (event, _) {
+                resolverCalls++;
+                if (isPan(event)) panResolverCalls++;
+                return MouseCursor.defer;
+              },
+            ),
+          ),
+        );
+        final press = tester.getCenter(leafFinder);
+
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        addTearDown(mouse.removePointer);
+        await mouse.addPointer(location: press + const Offset(10, 0));
+        await mouse.moveTo(press);
+        await tester.pump();
+        expect(resolverCalls, greaterThan(0));
+
+        await mouse.down(press);
+        await tester.pump(const Duration(milliseconds: 20));
+        await mouse.moveBy(const Offset(-30, 0));
+        await mouse.moveBy(const Offset(-30, 0));
+        await mouse.up();
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(panResolverCalls, 0);
+      });
+
+      testWidgets(
+          'handles its own pan events after becoming scalable during a drag',
+          (tester) async {
+        var scaleAxis = FlScaleAxis.none;
+        late StateSetter setScaleAxis;
+        final controller = TransformationController();
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: StatefulBuilder(
+              builder: (context, setState) {
+                setScaleAxis = setState;
+                return zoomedLineChart(
+                  controller,
+                  LineTouchData(touchCallback: (_, __) {}),
+                  scaleAxis: scaleAxis,
+                );
+              },
+            ),
+          ),
+        );
+        LineChartLeaf leaf() => tester.widget<LineChartLeaf>(leafFinder);
+        final rect = tester.getRect(leafFinder);
+
+        final gesture = await tester.startGesture(
+          Offset(rect.left + rect.width * 0.5, rect.center.dy),
+        );
+        await tester.pump(const Duration(milliseconds: 20));
+        await gesture.moveBy(const Offset(0, 20));
+        await gesture.moveBy(const Offset(0, 10));
+        await tester.pump();
+        expect(leaf().data.showingTooltipIndicators, isNotEmpty);
+
+        setScaleAxis(() => scaleAxis = FlScaleAxis.horizontal);
+        await tester.pump();
+        await gesture.moveBy(const Offset(0, 10));
+        await gesture.up();
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(leaf().data.showingTooltipIndicators, isEmpty);
+      });
+
+      testWidgets('sends no pan events when the touch is disabled',
+          (tester) async {
+        var callbacks = 0;
+        final controller = zoomedController();
+        await tester.pumpWidget(
+          zoomedChart(
+            controller,
+            LineTouchData(
+              enabled: false,
+              touchCallback: (_, __) => callbacks++,
+            ),
+          ),
+        );
+        final translationBefore = translationX(controller);
+
+        await drag(tester, tester.getCenter(leafFinder));
+
+        expect(translationX(controller), isNot(translationBefore));
+        expect(callbacks, 0);
+      });
+
+      testWidgets(
+          'sends the whole pan sequence when the touch is disabled during it',
+          (tester) async {
+        final pans = <FlTouchEvent>[];
+        var enabled = true;
+        late StateSetter setEnabled;
+        final controller = zoomedController();
+        await tester.pumpWidget(
+          MaterialApp(
+            home: StatefulBuilder(
+              builder: (context, setState) {
+                setEnabled = setState;
+                return zoomedLineChart(
+                  controller,
+                  LineTouchData(
+                    enabled: enabled,
+                    handleBuiltInTouches: false,
+                    touchCallback: (event, _) {
+                      if (isPan(event)) pans.add(event);
+                      if (event is FlPanStartEvent) {
+                        setEnabled(() => enabled = false);
+                      }
+                    },
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+
+        final gesture = await tester.startGesture(tester.getCenter(leafFinder));
+        await tester.pump(const Duration(milliseconds: 20));
+        await gesture.moveBy(const Offset(-30, 0));
+        await tester.pump();
+        await gesture.moveBy(const Offset(-30, 0));
+        await tester.pump();
+        await gesture.moveBy(const Offset(-30, 0));
+        await gesture.up();
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(pans.first, isA<FlPanStartEvent>());
+        expect(pans.whereType<FlPanUpdateEvent>(), isNotEmpty);
+        expect(pans.last, isA<FlPanEndEvent>());
+      });
+
+      testWidgets('sends no pan events for mouse wheel or trackpad scroll',
+          (tester) async {
+        final events = <FlTouchEvent>[];
+        final controller = zoomedController();
+        await tester.pumpWidget(
+          zoomedChart(
+            controller,
+            LineTouchData(touchCallback: (event, _) => events.add(event)),
+          ),
+        );
+        final center = tester.getCenter(leafFinder);
+
+        final scaleBefore = controller.value.getMaxScaleOnAxis();
+        final mouse = TestPointer(50, PointerDeviceKind.mouse);
+        await tester.sendEventToBinding(mouse.hover(center));
+        await tester.sendEventToBinding(mouse.scroll(const Offset(0, -100)));
+        await tester.pump();
+        expect(controller.value.getMaxScaleOnAxis(), isNot(scaleBefore));
+
+        final translationBefore = translationX(controller);
+        final trackpad = TestPointer(51, PointerDeviceKind.trackpad);
+        await tester.sendEventToBinding(trackpad.hover(center));
+        await tester.sendEventToBinding(
+          trackpad.scroll(const Offset(-100, 0)),
+        );
+        await tester.pump();
+        expect(translationX(controller), isNot(translationBefore));
+
+        expect(events.where(isPan), isEmpty);
+      });
+
+      testWidgets('sends one pan sequence when the wheel scrolls during a drag',
+          (tester) async {
+        final events = <FlTouchEvent>[];
+        final controller = zoomedController();
+        await tester.pumpWidget(
+          zoomedChart(
+            controller,
+            LineTouchData(touchCallback: (event, _) => events.add(event)),
+          ),
+        );
+        final center = tester.getCenter(leafFinder);
+
+        final gesture = await tester.startGesture(center);
+        await tester.pump(const Duration(milliseconds: 20));
+        await gesture.moveBy(const Offset(-30, 0));
+        await gesture.moveBy(const Offset(-30, 0));
+        final mouse = TestPointer(50, PointerDeviceKind.mouse);
+        await tester.sendEventToBinding(mouse.hover(center));
+        await tester.sendEventToBinding(mouse.scroll(const Offset(0, -100)));
+        await tester.pump();
+        await gesture.moveBy(const Offset(-30, 0));
+        await gesture.up();
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(events.whereType<FlPanStartEvent>(), hasLength(1));
+        expect(events.whereType<FlPanEndEvent>(), hasLength(1));
+      });
+
+      testWidgets('sends pan events when panEnabled is false', (tester) async {
+        final events = <FlTouchEvent>[];
+        final controller = zoomedController();
+        await tester.pumpWidget(
+          zoomedChart(
+            controller,
+            LineTouchData(touchCallback: (event, _) => events.add(event)),
+            panEnabled: false,
+          ),
+        );
+        final translationBefore = translationX(controller);
+
+        await drag(tester, tester.getCenter(leafFinder));
+
+        expect(translationX(controller), translationBefore);
+        expect(events.whereType<FlPanStartEvent>(), hasLength(1));
+        expect(events.whereType<FlPanEndEvent>(), hasLength(1));
+      });
+
+      testWidgets('sends pan events while pinching', (tester) async {
+        final events = <FlTouchEvent>[];
+        final controller = zoomedController();
+        await tester.pumpWidget(
+          zoomedChart(
+            controller,
+            LineTouchData(touchCallback: (event, _) => events.add(event)),
+          ),
+        );
+        final center = tester.getCenter(leafFinder);
+        final scaleBefore = controller.value.getMaxScaleOnAxis();
+
+        final gesture1 = await tester.startGesture(center);
+        final gesture2 = await tester.startGesture(center);
+        await gesture1.moveTo(center + const Offset(100, 100));
+        await gesture2.moveTo(center - const Offset(100, 100));
+        await gesture1.up();
+        await gesture2.up();
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(controller.value.getMaxScaleOnAxis(), isNot(scaleBefore));
+        expect(events.whereType<FlPanStartEvent>(), hasLength(1));
+        expect(events.whereType<FlPanUpdateEvent>(), isNotEmpty);
+        expect(events.whereType<FlPanEndEvent>(), hasLength(1));
+      });
+
+      testWidgets('sends no pan events during the fling after the pan end',
+          (tester) async {
+        final events = <FlTouchEvent>[];
+        final controller = zoomedController();
+        await tester.pumpWidget(
+          zoomedChart(
+            controller,
+            LineTouchData(touchCallback: (event, _) => events.add(event)),
+          ),
+        );
+
+        await tester.fling(leafFinder, const Offset(-200, 0), 3000);
+
+        final end = events.whereType<FlPanEndEvent>().single;
+        expect(events.last, end);
+        expect(end.details.velocity.pixelsPerSecond.dx, lessThan(0));
+        final eventsAtEnd = events.length;
+        await tester.pump();
+        final translationAtEnd = translationX(controller);
+        for (var i = 0; i < 10; i++) {
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        expect(translationX(controller), isNot(translationAtEnd));
+        expect(events, hasLength(eventsAtEnd));
+      });
+
+      testWidgets('keeps the tap events of a zoomed chart', (tester) async {
+        final events = <FlTouchEvent>[];
+        final controller = zoomedController();
+        await tester.pumpWidget(
+          zoomedChart(
+            controller,
+            LineTouchData(touchCallback: (event, _) => events.add(event)),
+          ),
+        );
+
+        await tester.tapAt(tester.getCenter(leafFinder));
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(
+          events.map((event) => event.runtimeType),
+          [FlTapDownEvent, FlTapUpEvent],
+        );
+      });
+
+      testWidgets('keeps the long press events of a zoomed chart',
+          (tester) async {
+        final events = <FlTouchEvent>[];
+        final controller = zoomedController();
+        await tester.pumpWidget(
+          zoomedChart(
+            controller,
+            LineTouchData(touchCallback: (event, _) => events.add(event)),
+          ),
+        );
+
+        final gesture = await tester.startGesture(tester.getCenter(leafFinder));
+        await tester
+            .pump(kLongPressTimeout + const Duration(milliseconds: 100));
+        await gesture.up();
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(
+          events.map((event) => event.runtimeType),
+          [FlTapDownEvent, FlTapCancelEvent, FlLongPressStart, FlLongPressEnd],
+        );
+      });
+
+      testWidgets('keeps the pan events of a chart that cannot scale',
+          (tester) async {
+        final events = <FlTouchEvent>[];
+        final controller = zoomedController();
+        await tester.pumpWidget(
+          zoomedChart(
+            controller,
+            LineTouchData(touchCallback: (event, _) => events.add(event)),
+            scaleAxis: FlScaleAxis.none,
+          ),
+        );
+
+        await drag(tester, tester.getCenter(leafFinder));
+
+        expect(events.first, isA<FlPanDownEvent>());
+        expect(events.last, isA<FlPanEndEvent>());
+      });
+
+      testWidgets('sends no pan events when a parent ListView wins the drag',
+          (tester) async {
+        final events = <FlTouchEvent>[];
+        final controller = zoomedController();
+        final scrollController = ScrollController();
+        addTearDown(scrollController.dispose);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: ListView(
+              controller: scrollController,
+              children: [
+                SizedBox(
+                  height: 300,
+                  child: zoomedLineChart(
+                    controller,
+                    LineTouchData(
+                      touchCallback: (event, _) => events.add(event),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 2000),
+              ],
+            ),
+          ),
+        );
+
+        final gesture = await tester.startGesture(tester.getCenter(leafFinder));
+        await tester.pump(const Duration(milliseconds: 20));
+        for (var i = 0; i < 10; i++) {
+          await gesture.moveBy(const Offset(0, -10));
+        }
+        await gesture.up();
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(scrollController.offset, greaterThan(0));
+        expect(events.where(isPan), isEmpty);
+      });
+
+      testWidgets(
+          'sends no pan events for stylus drags or trackpad pan-zoom gestures',
+          (tester) async {
+        final events = <FlTouchEvent>[];
+        final controller = zoomedController();
+        await tester.pumpWidget(
+          zoomedChart(
+            controller,
+            LineTouchData(touchCallback: (event, _) => events.add(event)),
+          ),
+        );
+        final center = tester.getCenter(leafFinder);
+
+        var translationBefore = translationX(controller);
+        await drag(tester, center, kind: PointerDeviceKind.stylus);
+        expect(translationX(controller), isNot(translationBefore));
+        expect(events.where(isPan), isEmpty);
+
+        controller.value = Matrix4.diagonal3Values(3, 3, 1);
+        await tester.pump();
+        events.clear();
+        translationBefore = translationX(controller);
+        final trackpad = TestPointer(50, PointerDeviceKind.trackpad);
+        await tester.sendEventToBinding(trackpad.panZoomStart(center));
+        await tester.pump(const Duration(milliseconds: 20));
+        await tester.sendEventToBinding(
+          trackpad.panZoomUpdate(center, pan: const Offset(-40, 0)),
+        );
+        await tester.pump(const Duration(milliseconds: 20));
+        await tester.sendEventToBinding(
+          trackpad.panZoomUpdate(center, pan: const Offset(-80, 0)),
+        );
+        await tester.pump(const Duration(milliseconds: 20));
+        await tester.sendEventToBinding(trackpad.panZoomEnd());
+        await tester.pump(const Duration(seconds: 1));
+        expect(translationX(controller), isNot(translationBefore));
+        expect(events.where(isPan), isEmpty);
+      });
+
+      testWidgets('sends a new pan sequence when a finger lifts during a pinch',
+          (tester) async {
+        final events = <FlTouchEvent>[];
+        final controller = zoomedController();
+        await tester.pumpWidget(
+          zoomedChart(
+            controller,
+            LineTouchData(touchCallback: (event, _) => events.add(event)),
+          ),
+        );
+        final center = tester.getCenter(leafFinder);
+        final scaleBefore = controller.value.getMaxScaleOnAxis();
+
+        final gesture1 =
+            await tester.startGesture(center - const Offset(10, 0));
+        final gesture2 =
+            await tester.startGesture(center + const Offset(10, 0));
+        await tester.pump(const Duration(milliseconds: 20));
+        await gesture1.moveBy(const Offset(-50, 0));
+        await gesture2.moveBy(const Offset(50, 0));
+        await tester.pump();
+        expect(controller.value.getMaxScaleOnAxis(), greaterThan(scaleBefore));
+
+        await gesture1.up();
+        await gesture2.moveBy(const Offset(40, 0));
+        await gesture2.moveBy(const Offset(40, 0));
+        await gesture2.up();
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(
+          events
+              .where((e) => e is FlPanStartEvent || e is FlPanEndEvent)
+              .map((event) => event.runtimeType),
+          [FlPanStartEvent, FlPanEndEvent, FlPanStartEvent, FlPanEndEvent],
+        );
+      });
+
+      testWidgets(
+          'gives forwarded pan updates the response of the last painted frame',
+          (tester) async {
+        final updates = <(double, Rect, FlPanUpdateEvent)>[];
+        final controller = zoomedController();
+        await tester.pumpWidget(
+          zoomedChart(
+            controller,
+            LineTouchData(
+              touchCallback: (event, response) {
+                if (event is FlPanUpdateEvent) {
+                  updates.add(
+                    (
+                      response!.touchChartCoordinate.dx,
+                      tester
+                          .widget<LineChartLeaf>(leafFinder)
+                          .chartVirtualRect!,
+                      event,
+                    ),
+                  );
+                }
+              },
+            ),
+          ),
+        );
+
+        await drag(tester, tester.getCenter(leafFinder));
+
+        final (touchedX, lastPaintedRect, update) = updates.first;
+        expect(
+          touchedX,
+          closeTo(
+            (update.localPosition.dx - lastPaintedRect.left) /
+                lastPaintedRect.width *
+                10,
+            1e-9,
+          ),
+        );
       });
     });
   });

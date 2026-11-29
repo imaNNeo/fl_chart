@@ -1,5 +1,6 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:fl_chart/src/chart/base/axis_chart/axis_chart_scaffold_widget.dart';
+import 'package:fl_chart/src/chart/base/base_chart/render_base_chart.dart';
 import 'package:fl_chart/src/chart/candlestick_chart/candlestick_chart_renderer.dart';
 // Reads the app's Material theme for the default touch indicator color.
 // TODO(imaNNeo): Drop it when package:flutter/material.dart is removed from Flutter.
@@ -148,6 +149,10 @@ class _CandlestickChartState extends AnimatedWidgetBaseState<CandlestickChart> {
       return;
     }
     _providedTouchCallback?.call(event, touchResponse);
+
+    if (isForwardedPanEvent(event)) {
+      return;
+    }
 
     final desiredTouch = event.isInterestedForInteractions;
 
