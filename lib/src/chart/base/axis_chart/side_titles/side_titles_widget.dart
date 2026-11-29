@@ -23,6 +23,11 @@ class SideTitlesWidget extends StatefulWidget {
   final Size parentSize;
   final Rect? chartVirtualRect;
 
+  /// The number of axis positions the last built side made before the
+  /// off-screen ones were filtered out. Shared by all sides and instances.
+  @visibleForTesting
+  static int debugAxisPositionsCount = 0;
+
   @override
   State<SideTitlesWidget> createState() => _SideTitlesWidgetState();
 }
@@ -132,6 +137,16 @@ class _SideTitlesWidgetState extends State<SideTitlesWidget> {
     };
   }
 
+  bool get _hasValidData => switch (widget.axisChartData) {
+        final LineChartData data =>
+          data.lineBarsData.any((barData) => barData.hasValidSpots),
+        final BarChartData data =>
+          data.barGroups.any((group) => group.barRods.isNotEmpty),
+        final ScatterChartData data => data.scatterSpots.isNotEmpty,
+        final CandlestickChartData data => data.candlestickSpots.isNotEmpty,
+        _ => true,
+      };
+
   List<AxisSideTitleWidgetHolder> makeWidgets(
     double axisViewSize,
     double axisMin,
@@ -147,17 +162,20 @@ class _SideTitlesWidgetState extends State<SideTitlesWidget> {
     if (isHorizontal && widget.axisChartData is BarChartData) {
       final barChartData = widget.axisChartData as BarChartData;
       if (barChartData.barGroups.isEmpty) {
-        return [];
+        axisPositions = [];
+      } else {
+        final xLocations = barChartData.calculateGroupsX(axisViewSize);
+        axisPositions = xLocations.asMap().entries.map((e) {
+          final index = e.key;
+          final xLocation = e.value;
+          final xValue = barChartData.barGroups[index].x;
+          final adjustedLocation = xLocation + axisOffset;
+          return AxisSideTitleMetaData(xValue.toDouble(), adjustedLocation);
+        }).toList();
       }
-      final xLocations = barChartData.calculateGroupsX(axisViewSize);
-      axisPositions = xLocations.asMap().entries.map((e) {
-        final index = e.key;
-        final xLocation = e.value;
-        final xValue = barChartData.barGroups[index].x;
-        final adjustedLocation = xLocation + axisOffset;
-        return AxisSideTitleMetaData(xValue.toDouble(), adjustedLocation);
-      }).toList();
     } else {
+      final (visibleMin, visibleMax) =
+          _visibleAxisRange(axisViewSize, axisMin, axisMax);
       final axisValues = AxisChartHelper().iterateThroughAxis(
         min: axisMin,
         max: axisMax,
@@ -165,6 +183,9 @@ class _SideTitlesWidgetState extends State<SideTitlesWidget> {
         maxIncluded: sideTitles.maxIncluded,
         baseLine: axisBaseLine,
         interval: interval,
+        includeMinOnZeroRange: _hasValidData,
+        visibleMin: visibleMin,
+        visibleMax: visibleMax,
       );
       axisPositions = axisValues.map((axisValue) {
         final axisDiff = axisMax - axisMin;
@@ -180,6 +201,7 @@ class _SideTitlesWidgetState extends State<SideTitlesWidget> {
       }).toList();
     }
 
+    SideTitlesWidget.debugAxisPositionsCount = axisPositions.length;
     axisPositions = _getPositionsWithinChartRange(axisPositions, side);
 
     return axisPositions.map(
@@ -210,10 +232,7 @@ class _SideTitlesWidgetState extends State<SideTitlesWidget> {
     ).toList();
   }
 
-  List<AxisSideTitleMetaData> _getPositionsWithinChartRange(
-    List<AxisSideTitleMetaData> axisPositions,
-    AxisSide side,
-  ) {
+  Rect get _chartRect {
     final titlesPadding = titlesData.allSidesPadding;
     final borderPadding = widget.axisChartData.borderData.allSidesPadding;
     final rotatedParentSize = widget.parentSize.rotateByQuarterTurns(
@@ -228,7 +247,40 @@ class _SideTitlesWidgetState extends State<SideTitlesWidget> {
           borderPadding.vertical,
     );
     // Add 1 pixel to the chart's edges to avoid clipping the last title.
-    final chartRect = (Offset.zero & chartSize).inflate(1);
+    return (Offset.zero & chartSize).inflate(1);
+  }
+
+  /// The axis values whose locations fall inside [_chartRect], or nulls when
+  /// the axis has no positive length in values or in pixels.
+  (double?, double?) _visibleAxisRange(
+    double axisViewSize,
+    double axisMin,
+    double axisMax,
+  ) {
+    final axisDiff = axisMax - axisMin;
+    if (axisDiff <= 0 || axisViewSize <= 0) {
+      return (null, null);
+    }
+    final chartRect = _chartRect;
+    final (start, end) = isHorizontal
+        ? (chartRect.left, chartRect.right)
+        : (chartRect.top, chartRect.bottom);
+    var startPortion = (start - axisOffset) / axisViewSize;
+    var endPortion = (end - axisOffset) / axisViewSize;
+    if (isVertical) {
+      (startPortion, endPortion) = (1 - endPortion, 1 - startPortion);
+    }
+    return (
+      axisMin + startPortion * axisDiff,
+      axisMin + endPortion * axisDiff,
+    );
+  }
+
+  List<AxisSideTitleMetaData> _getPositionsWithinChartRange(
+    List<AxisSideTitleMetaData> axisPositions,
+    AxisSide side,
+  ) {
+    final chartRect = _chartRect;
 
     return axisPositions.where((metaData) {
       final location = metaData.axisPixelLocation;
