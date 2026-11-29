@@ -3996,6 +3996,66 @@ void main() {
         ),
       ).called(2);
     });
+
+    test('draws a labeled line without changing the clip', () {
+      final utilsMainInstance = Utils();
+      final mockUtils = MockUtils();
+      Utils.changeInstance(mockUtils);
+      when(mockUtils.getThemeAwareTextStyle(any, any))
+          .thenAnswer((inv) => inv.positionalArguments[1] as TextStyle);
+      when(mockUtils.normalizeBorderRadius(any, any))
+          .thenAnswer((realInvocation) => BorderRadius.zero);
+      when(mockUtils.normalizeBorderSide(any, any)).thenAnswer(
+        (realInvocation) => const BorderSide(color: MockData.color0),
+      );
+
+      const viewSize = Size(100, 100);
+      final data = BarChartData(
+        minY: 0,
+        maxY: 10,
+        barGroups: [
+          BarChartGroupData(
+            x: 1,
+            barRods: [BarChartRodData(toY: 5)],
+          ),
+        ],
+        titlesData: const FlTitlesData(show: false),
+        gridData: const FlGridData(show: false),
+        extraLinesData: ExtraLinesData(
+          horizontalLines: [
+            HorizontalLine(
+              y: 5,
+              label: HorizontalLineLabel(show: true, labelResolver: (_) => 'h'),
+            ),
+          ],
+        ),
+      );
+
+      final log = <Object>[];
+      final mockCanvasWrapper = MockCanvasWrapper();
+      when(mockCanvasWrapper.size).thenAnswer((_) => viewSize);
+      when(mockCanvasWrapper.canvas).thenReturn(MockCanvas());
+      when(mockCanvasWrapper.save()).thenAnswer((_) => log.add('save'));
+      when(mockCanvasWrapper.restore()).thenAnswer((_) => log.add('restore'));
+      when(mockCanvasWrapper.clipRect(any)).thenAnswer(
+        (inv) => log.add(inv.positionalArguments[0] as Rect),
+      );
+      when(mockCanvasWrapper.drawText(any, any, any)).thenAnswer(
+        (inv) => log.add(
+          (inv.positionalArguments[0] as TextPainter).text!.toPlainText(),
+        ),
+      );
+
+      BarChartPainter().paint(
+        MockBuildContext(),
+        mockCanvasWrapper,
+        PaintHolder<BarChartData>(data, data, TextScaler.noScaling),
+      );
+
+      expect(log, ['h']);
+
+      Utils.changeInstance(utilsMainInstance);
+    });
   });
 
   group('drawBarLabels()', () {

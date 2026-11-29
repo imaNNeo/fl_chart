@@ -4688,4 +4688,405 @@ void main() {
       verify(mockCanvasWrapper.drawRect(captureAny, captureAny)).called(4);
     });
   });
+
+  group('extra line labels with clipData (#1425)', () {
+    final utilsMainInstance = Utils();
+
+    setUp(() {
+      final mockUtils = MockUtils();
+      Utils.changeInstance(mockUtils);
+      when(mockUtils.getThemeAwareTextStyle(any, any))
+          .thenAnswer((inv) => inv.positionalArguments[1] as TextStyle);
+      when(mockUtils.radians(any)).thenAnswer(
+        (inv) => (inv.positionalArguments[0] as double) * math.pi / 180,
+      );
+    });
+
+    tearDown(() => Utils.changeInstance(utilsMainInstance));
+
+    final bar = LineChartBarData(
+      spots: const [FlSpot.zero, FlSpot(10, 10)],
+      dotData: const FlDotData(show: false),
+    );
+
+    HorizontalLineLabel horizontalLabel(
+      String text, [
+      LabelDirection direction = LabelDirection.horizontal,
+    ]) =>
+        HorizontalLineLabel(
+          show: true,
+          labelResolver: (_) => text,
+          direction: direction,
+        );
+
+    VerticalLineLabel verticalLabel(
+      String text, [
+      LabelDirection direction = LabelDirection.horizontal,
+    ]) =>
+        VerticalLineLabel(
+          show: true,
+          labelResolver: (_) => text,
+          direction: direction,
+        );
+
+    MockCanvasWrapper canvasWrapperLoggingTo(List<Object> log, Size size) {
+      final canvasWrapper = MockCanvasWrapper();
+      when(canvasWrapper.size).thenAnswer((_) => size);
+      when(canvasWrapper.canvas).thenReturn(MockCanvas());
+      when(canvasWrapper.save()).thenAnswer((_) => log.add('save'));
+      when(canvasWrapper.restore()).thenAnswer((_) => log.add('restore'));
+      when(canvasWrapper.clipRect(any)).thenAnswer(
+        (inv) => log.add(inv.positionalArguments[0] as Rect),
+      );
+      when(canvasWrapper.drawText(any, any, any)).thenAnswer(
+        (inv) => log.add(
+          (inv.positionalArguments[0] as TextPainter).text!.toPlainText(),
+        ),
+      );
+      return canvasWrapper;
+    }
+
+    test('keeps the drawing order of the labels', () {
+      const viewSize = Size(200, 200);
+      final indicatorDot = FlDotCirclePainter(radius: 7);
+      for (final extraLinesOnTop in [false, true]) {
+        final data = LineChartData(
+          minX: 0,
+          maxX: 10,
+          minY: 0,
+          maxY: 10,
+          clipData: const FlClipData.all(),
+          gridData: const FlGridData(show: false),
+          titlesData: const FlTitlesData(show: false),
+          lineBarsData: [
+            bar.copyWith(showingIndicators: [1]),
+          ],
+          lineTouchData: LineTouchData(
+            getTouchedSpotIndicator: (barData, indexes) => indexes
+                .map(
+                  (_) => TouchedSpotIndicatorData(
+                    const FlLine(),
+                    FlDotData(
+                      getDotPainter: (_, __, ___, ____) => indicatorDot,
+                    ),
+                  ),
+                )
+                .toList(),
+          ),
+          extraLinesData: ExtraLinesData(
+            extraLinesOnTop: extraLinesOnTop,
+            horizontalLines: [
+              HorizontalLine(
+                y: 2,
+                dashArray: [1, 1],
+                label: horizontalLabel('h1'),
+              ),
+              HorizontalLine(
+                y: 4,
+                dashArray: [2, 2],
+                label: horizontalLabel('h2'),
+              ),
+            ],
+            verticalLines: [
+              VerticalLine(x: 5, dashArray: [3, 3], label: verticalLabel('v')),
+            ],
+          ),
+        );
+        final canvasWrapper = MockCanvasWrapper();
+        when(canvasWrapper.size).thenAnswer((_) => viewSize);
+        when(canvasWrapper.canvas).thenReturn(MockCanvas());
+
+        LineChartPainter().paint(
+          MockBuildContext(),
+          canvasWrapper,
+          PaintHolder<LineChartData>(data, data, TextScaler.noScaling),
+        );
+
+        Matcher text(String value) => isA<TextPainter>()
+            .having((tp) => tp.text!.toPlainText(), 'text', value);
+        if (extraLinesOnTop) {
+          verifyInOrder([
+            canvasWrapper.drawPath(any, any),
+            canvasWrapper.drawDashedLine(any, any, any, [1, 1]),
+            canvasWrapper.drawText(argThat(text('h1')), any, any),
+            canvasWrapper.drawDashedLine(any, any, any, [2, 2]),
+            canvasWrapper.drawText(argThat(text('h2')), any, any),
+            canvasWrapper.drawDashedLine(any, any, any, [3, 3]),
+            canvasWrapper.drawText(argThat(text('v')), any, any),
+            canvasWrapper.drawDot(indicatorDot, any, any),
+          ]);
+        } else {
+          verifyInOrder([
+            canvasWrapper.drawDashedLine(any, any, any, [1, 1]),
+            canvasWrapper.drawText(argThat(text('h1')), any, any),
+            canvasWrapper.drawDashedLine(any, any, any, [2, 2]),
+            canvasWrapper.drawText(argThat(text('h2')), any, any),
+            canvasWrapper.drawDashedLine(any, any, any, [3, 3]),
+            canvasWrapper.drawText(argThat(text('v')), any, any),
+            canvasWrapper.drawPath(any, any),
+            canvasWrapper.drawDot(indicatorDot, any, any),
+          ]);
+        }
+      }
+    });
+
+    test('clips each label to the widget on the sides clipData clips', () {
+      const viewSize = Size(200, 200);
+      const reservedTitles = FlTitlesData(
+        leftTitles: AxisTitles(
+          sideTitles: SideTitles(showTitles: true, reservedSize: 40),
+        ),
+        topTitles: AxisTitles(
+          sideTitles: SideTitles(showTitles: true, reservedSize: 44),
+        ),
+        rightTitles: AxisTitles(
+          sideTitles: SideTitles(showTitles: true, reservedSize: 20),
+        ),
+        bottomTitles: AxisTitles(
+          sideTitles: SideTitles(showTitles: true, reservedSize: 32),
+        ),
+      );
+      final visibleBorder = FlBorderData(border: Border.all(width: 4));
+      final transparentBorder = FlBorderData(
+        border: Border.all(color: const Color(0x00000000), width: 4),
+      );
+      const top =
+          FlClipData(top: true, bottom: false, left: false, right: false);
+      const largest = Rect.largest;
+
+      LineChartData data(
+        FlClipData clip,
+        FlBorderData borderData, [
+        FlTitlesData titlesData = reservedTitles,
+      ]) =>
+          LineChartData(
+            minX: 0,
+            maxX: 10,
+            minY: 0,
+            maxY: 10,
+            clipData: clip,
+            borderData: borderData,
+            titlesData: titlesData,
+            gridData: const FlGridData(show: false),
+            lineBarsData: [bar],
+            extraLinesData: ExtraLinesData(
+              horizontalLines: [
+                HorizontalLine(y: 5, label: horizontalLabel('h')),
+              ],
+            ),
+          );
+
+      final cases = <String, (LineChartData, LineChartData, Rect)>{
+        'all, visible border': (
+          data(const FlClipData.all(), visibleBorder),
+          data(const FlClipData.all(), visibleBorder),
+          const Rect.fromLTRB(-44, -48, 224, 236),
+        ),
+        'vertical, visible border': (
+          data(const FlClipData.vertical(), visibleBorder),
+          data(const FlClipData.vertical(), visibleBorder),
+          Rect.fromLTRB(largest.left, -48, largest.right, 236),
+        ),
+        'horizontal, visible border': (
+          data(const FlClipData.horizontal(), visibleBorder),
+          data(const FlClipData.horizontal(), visibleBorder),
+          Rect.fromLTRB(-44, largest.top, 224, largest.bottom),
+        ),
+        'top, visible border': (
+          data(top, visibleBorder),
+          data(top, visibleBorder),
+          Rect.fromLTRB(largest.left, -48, largest.right, largest.bottom),
+        ),
+        'all, transparent border': (
+          data(const FlClipData.all(), transparentBorder),
+          data(const FlClipData.all(), transparentBorder),
+          const Rect.fromLTRB(-40, -44, 220, 232),
+        ),
+        'vertical, transparent border': (
+          data(const FlClipData.vertical(), transparentBorder),
+          data(const FlClipData.vertical(), transparentBorder),
+          Rect.fromLTRB(largest.left, -44, largest.right, 232),
+        ),
+        'horizontal, transparent border': (
+          data(const FlClipData.horizontal(), transparentBorder),
+          data(const FlClipData.horizontal(), transparentBorder),
+          Rect.fromLTRB(-40, largest.top, 220, largest.bottom),
+        ),
+        'top, transparent border': (
+          data(top, transparentBorder),
+          data(top, transparentBorder),
+          Rect.fromLTRB(largest.left, -44, largest.right, largest.bottom),
+        ),
+        'all, animating to other titles': (
+          data(
+            const FlClipData.all(),
+            visibleBorder,
+            const FlTitlesData(
+              leftTitles: AxisTitles(
+                sideTitles: SideTitles(showTitles: true, reservedSize: 10),
+              ),
+              topTitles: AxisTitles(
+                sideTitles: SideTitles(showTitles: true, reservedSize: 10),
+              ),
+              rightTitles: AxisTitles(
+                sideTitles: SideTitles(showTitles: true, reservedSize: 10),
+              ),
+              bottomTitles: AxisTitles(
+                sideTitles: SideTitles(showTitles: true, reservedSize: 10),
+              ),
+            ),
+          ),
+          data(const FlClipData.all(), visibleBorder),
+          const Rect.fromLTRB(-44, -48, 224, 236),
+        ),
+      };
+
+      for (final entry in cases.entries) {
+        final (current, target, labelClip) = entry.value;
+        final log = <Object>[];
+        LineChartPainter().paint(
+          MockBuildContext(),
+          canvasWrapperLoggingTo(log, viewSize),
+          PaintHolder<LineChartData>(current, target, TextScaler.noScaling),
+        );
+
+        expect(log, hasLength(12), reason: entry.key);
+        final [_, lineClip, borderClip, ...] = log;
+        expect(
+          log,
+          [
+            'save',
+            lineClip,
+            borderClip,
+            'restore',
+            'save',
+            labelClip,
+            'h',
+            'restore',
+            'save',
+            lineClip,
+            borderClip,
+            'restore',
+          ],
+          reason: entry.key,
+        );
+        expect(lineClip, const Rect.fromLTRB(0, -40, 240, 200));
+        expect((log[5] as Rect).isFinite, isTrue, reason: entry.key);
+      }
+    });
+
+    test('leaves the canvas save count as it found it with labels', () {
+      const viewSize = Size(200, 200);
+      const clips = {
+        'all': FlClipData.all(),
+        'none': FlClipData.none(),
+        'top': FlClipData(top: true, bottom: false, left: false, right: false),
+      };
+      final unbalanced = <String>[];
+      for (final clip in clips.entries) {
+        for (final extraLinesOnTop in [true, false]) {
+          for (final zoom in [false, true]) {
+            final data = LineChartData(
+              clipData: clip.value,
+              minX: 0,
+              maxX: 10,
+              minY: 0,
+              maxY: 10,
+              gridData: const FlGridData(show: false),
+              lineBarsData: [bar],
+              extraLinesData: ExtraLinesData(
+                extraLinesOnTop: extraLinesOnTop,
+                horizontalLines: [
+                  HorizontalLine(y: 2, label: horizontalLabel('h')),
+                  HorizontalLine(
+                    y: 4,
+                    label: horizontalLabel(
+                      'h mirrored',
+                      LabelDirection.horizontalMirrored,
+                    ),
+                  ),
+                ],
+                verticalLines: [
+                  VerticalLine(
+                    x: 3,
+                    label: verticalLabel('v', LabelDirection.vertical),
+                  ),
+                  VerticalLine(
+                    x: 6,
+                    label: verticalLabel(
+                      'v mirrored',
+                      LabelDirection.verticalMirrored,
+                    ),
+                  ),
+                ],
+              ),
+            );
+            final recorder = PictureRecorder();
+            final canvas = Canvas(recorder)
+              ..save()
+              ..translate(10, 10);
+            final before = canvas.getSaveCount();
+            LineChartPainter().paint(
+              MockBuildContext(),
+              CanvasWrapper(canvas, viewSize),
+              PaintHolder<LineChartData>(
+                data,
+                data,
+                TextScaler.noScaling,
+                zoom ? Offset.zero & const Size(400, 400) : null,
+              ),
+            );
+            final delta = canvas.getSaveCount() - before;
+            if (delta != 0) {
+              unbalanced.add(
+                'clip=${clip.key} onTop=$extraLinesOnTop zoom=$zoom delta=$delta',
+              );
+            }
+            canvas.restore();
+            recorder.endRecording();
+          }
+        }
+      }
+      expect(unbalanced, isEmpty);
+    });
+
+    test('does not clip the labels of a zoomed chart', () {
+      const viewSize = Size(200, 200);
+      final data = LineChartData(
+        minX: 0,
+        maxX: 10,
+        minY: 0,
+        maxY: 10,
+        clipData: const FlClipData.all(),
+        gridData: const FlGridData(show: false),
+        lineBarsData: [bar],
+        extraLinesData: ExtraLinesData(
+          horizontalLines: [HorizontalLine(y: 5, label: horizontalLabel('h'))],
+          verticalLines: [VerticalLine(x: 5, label: verticalLabel('v'))],
+        ),
+      );
+      final log = <Object>[];
+      LineChartPainter().paint(
+        MockBuildContext(),
+        canvasWrapperLoggingTo(log, viewSize),
+        PaintHolder<LineChartData>(
+          data,
+          data,
+          TextScaler.noScaling,
+          Offset.zero & const Size(400, 400),
+        ),
+      );
+
+      expect(log, [
+        'save',
+        Offset.zero & viewSize,
+        'restore',
+        'h',
+        'v',
+        'save',
+        Offset.zero & viewSize,
+        'restore',
+      ]);
+    });
+  });
 }

@@ -1527,6 +1527,38 @@ class MockCandlestickChartPainter extends _i1.Mock
       );
 
   @override
+  void beforeDrawingExtraLineLabel(
+    _i9.CanvasWrapper? canvasWrapper,
+    _i10.PaintHolder<_i11.CandlestickChartData>? holder,
+  ) =>
+      super.noSuchMethod(
+        Invocation.method(
+          #beforeDrawingExtraLineLabel,
+          [
+            canvasWrapper,
+            holder,
+          ],
+        ),
+        returnValueForMissingStub: null,
+      );
+
+  @override
+  void afterDrawingExtraLineLabel(
+    _i9.CanvasWrapper? canvasWrapper,
+    _i10.PaintHolder<_i11.CandlestickChartData>? holder,
+  ) =>
+      super.noSuchMethod(
+        Invocation.method(
+          #afterDrawingExtraLineLabel,
+          [
+            canvasWrapper,
+            holder,
+          ],
+        ),
+        returnValueForMissingStub: null,
+      );
+
+  @override
   void drawHorizontalLines(
     _i5.BuildContext? context,
     _i9.CanvasWrapper? canvasWrapper,

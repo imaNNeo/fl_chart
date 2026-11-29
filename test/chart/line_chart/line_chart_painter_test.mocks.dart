@@ -1588,6 +1588,38 @@ class MockLineChartPainter extends _i1.Mock implements _i11.LineChartPainter {
       );
 
   @override
+  void beforeDrawingExtraLineLabel(
+    _i7.CanvasWrapper? canvasWrapper,
+    _i12.PaintHolder<_i8.LineChartData>? holder,
+  ) =>
+      super.noSuchMethod(
+        Invocation.method(
+          #beforeDrawingExtraLineLabel,
+          [
+            canvasWrapper,
+            holder,
+          ],
+        ),
+        returnValueForMissingStub: null,
+      );
+
+  @override
+  void afterDrawingExtraLineLabel(
+    _i7.CanvasWrapper? canvasWrapper,
+    _i12.PaintHolder<_i8.LineChartData>? holder,
+  ) =>
+      super.noSuchMethod(
+        Invocation.method(
+          #afterDrawingExtraLineLabel,
+          [
+            canvasWrapper,
+            holder,
+          ],
+        ),
+        returnValueForMissingStub: null,
+      );
+
+  @override
   void clipToBorder(
     _i7.CanvasWrapper? canvasWrapper,
     _i12.PaintHolder<_i8.LineChartData>? holder,
