@@ -452,6 +452,9 @@ class ScatterChartPainter extends AxisChartPainter<ScatterChartData> {
     for (var i = data.scatterSpots.length - 1; i >= 0; i--) {
       // Reverse the loop to check the topmost spot first
       final spot = data.scatterSpots[i];
+      if (!spot.show) {
+        continue;
+      }
 
       final spotPixelX = getPixelX(spot.x, viewSize, holder);
       final spotPixelY = getPixelY(spot.y, viewSize, holder);
