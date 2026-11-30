@@ -433,6 +433,55 @@ void main() {
 
       Utils.changeInstance(utilsMainInstance);
     });
+
+    test('keeps sunbeam titles upright with a startDegreeOffset', () {
+      final utilsMainInstance = Utils();
+      const viewSize = Size(200, 200);
+
+      final pieChartPainter = PieChartPainter();
+      final mockBuildContext = MockBuildContext();
+      final mockUtils = MockUtils();
+      Utils.changeInstance(mockUtils);
+      when(mockUtils.getThemeAwareTextStyle(any, any))
+          .thenAnswer((realInvocation) => textStyle1);
+      when(mockUtils.radians(any)).thenAnswer((realInvocation) => 12);
+
+      List<dynamic> rotateAngles(double startDegreeOffset) {
+        final data = PieChartData(
+          sections: List.generate(4, (i) {
+            return PieChartSectionData(
+              value: 10,
+              title: '$i%',
+            );
+          }),
+          startDegreeOffset: startDegreeOffset,
+          titleSunbeamLayout: true,
+        );
+        final holder =
+            PaintHolder<PieChartData>(data, data, TextScaler.noScaling);
+        final mockCanvasWrapper = MockCanvasWrapper();
+        when(mockCanvasWrapper.size).thenAnswer((realInvocation) => viewSize);
+        when(mockCanvasWrapper.canvas).thenReturn(MockCanvas());
+        pieChartPainter.drawTexts(
+          mockBuildContext,
+          mockCanvasWrapper,
+          holder,
+          pieChartPainter.calculateCenterRadius(viewSize, holder),
+        );
+        return verify(mockCanvasWrapper.drawText(any, any, captureAny))
+            .captured;
+      }
+
+      // The section centers are at 45, 135, 225 and 315 degrees
+      expect(rotateAngles(0), [45, -45, 45, 315]);
+      expect(rotateAngles(360), [45, -45, 45, 315]);
+      expect(rotateAngles(-360), [45, -45, 45, 315]);
+      // The section centers are at 225, 315, 45 and 135 degrees
+      expect(rotateAngles(180), [45, 315, 45, -45]);
+      expect(rotateAngles(-180), [45, 315, 45, -45]);
+
+      Utils.changeInstance(utilsMainInstance);
+    });
   });
 
   group('drawSections()', () {

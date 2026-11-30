@@ -793,10 +793,12 @@ class PieChartPainter extends BaseChartPainter<PieChartData> {
 
       double? rotateAngle;
       if (data.titleSunbeamLayout) {
-        if (sectionCenterAngle >= 90 && sectionCenterAngle <= 270) {
-          rotateAngle = sectionCenterAngle - 180;
+        // startDegreeOffset can move the angle out of [0, 360)
+        final normalizedAngle = sectionCenterAngle % 360;
+        if (normalizedAngle >= 90 && normalizedAngle <= 270) {
+          rotateAngle = normalizedAngle - 180;
         } else {
-          rotateAngle = sectionCenterAngle;
+          rotateAngle = normalizedAngle;
         }
       }
 
