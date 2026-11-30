@@ -923,6 +923,46 @@ void main() {
       );
       expect(touchedSpot6, null);
     });
+
+    test('skips hidden spots', () {
+      const viewSize = Size(100, 100);
+      final spots = [
+        ScatterSpot(5, 5),
+        ScatterSpot(5, 5, show: false),
+        ScatterSpot(8, 8, show: false),
+      ];
+
+      final data = ScatterChartData(
+        minY: 0,
+        maxY: 10,
+        minX: 0,
+        maxX: 10,
+        titlesData: const FlTitlesData(show: false),
+        scatterSpots: spots,
+      );
+
+      final scatterChartPainter = ScatterChartPainter();
+      final holder = PaintHolder<ScatterChartData>(
+        data,
+        data,
+        TextScaler.noScaling,
+      );
+
+      final touchedSpot = scatterChartPainter.handleTouch(
+        const Offset(50, 50),
+        viewSize,
+        holder,
+      );
+      expect(touchedSpot!.spot, spots[0]);
+      expect(touchedSpot.spotIndex, 0);
+
+      final touchedSpot2 = scatterChartPainter.handleTouch(
+        const Offset(80, 20),
+        viewSize,
+        holder,
+      );
+      expect(touchedSpot2, null);
+    });
   });
 
   group('drawScatterErrorBars()', () {
