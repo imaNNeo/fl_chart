@@ -145,4 +145,10 @@ class RenderBarChart extends RenderBaseChart<BarTouchResponse> {
       ),
     );
   }
+
+  @override
+  void dispose() {
+    painter.dispose();
+    super.dispose();
+  }
 }
