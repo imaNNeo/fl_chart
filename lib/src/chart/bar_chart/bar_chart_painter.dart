@@ -354,6 +354,7 @@ class BarChartPainter extends AxisChartPainter<BarChartData> {
                   textDirection: TextDirection.ltr,
                   textScaler: holder.textScaler,
                 )..layout();
+                trackTextPainter(textPainter);
 
                 // Calculate rotation
                 final rotation = -holder.data.rotationQuarterTurns * (pi / 2);
@@ -441,6 +442,7 @@ class BarChartPainter extends AxisChartPainter<BarChartData> {
           textDirection: rodLabel.textDirection,
           textScaler: holder.textScaler,
         )..layout();
+        trackTextPainter(textPainter);
 
         final x = groupBarsPosition[i].barsX[j];
         final tipPixelY = getPixelY(barRod.toY, viewSize, holder);
@@ -573,6 +575,7 @@ class BarChartPainter extends AxisChartPainter<BarChartData> {
       textDirection: tooltipItem.textDirection,
       textScaler: holder.textScaler,
     )..layout(maxWidth: tooltipData.maxContentWidth);
+    trackTextPainter(tp);
 
     /// creating TextPainters to calculate the width and height of the tooltip
     final drawingTextPainter = tp;
@@ -623,6 +626,7 @@ class BarChartPainter extends AxisChartPainter<BarChartData> {
         textDirection: rodLabel.textDirection,
         textScaler: holder.textScaler,
       )..layout();
+      trackTextPainter(labelPainter);
       final labelSpace = labelPainter.height + rodLabel.offset.dy;
       if (drawTooltipOnTop) {
         barTopY -= labelSpace;
