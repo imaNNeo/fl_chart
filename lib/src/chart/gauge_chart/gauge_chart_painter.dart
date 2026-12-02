@@ -463,6 +463,7 @@ class GaugeChartPainter extends BaseChartPainter<GaugeChartData> {
           textDirection: TextDirection.ltr,
           textScaler: holder.textScaler,
         )..layout();
+        trackTextPainter(tp);
         final labelCenterRadius =
             tickFarRadius + outwardSign * (ticks.labelOffset + tp.height / 2);
         final labelCenter = Offset(

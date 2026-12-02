@@ -1137,6 +1137,7 @@ class LineChartPainter extends AxisChartPainter<LineChartData> {
         textDirection: tooltipItem.textDirection,
         textScaler: holder.textScaler,
       )..layout(maxWidth: tooltipData.maxContentWidth);
+      trackTextPainter(tp);
       drawingTextPainters.add(tp);
     }
     if (drawingTextPainters.isEmpty) {

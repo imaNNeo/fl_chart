@@ -175,6 +175,7 @@ class CandlestickChartPainter extends AxisChartPainter<CandlestickChartData> {
       textDirection: tooltipItem.textDirection,
       textScaler: holder.textScaler,
     )..layout(maxWidth: tooltipData.maxContentWidth);
+    trackTextPainter(drawingTextPainter);
 
     final width = drawingTextPainter.width;
     final height = drawingTextPainter.height;
