@@ -313,6 +313,7 @@ abstract class AxisChartPainter<D extends AxisChartData>
             text: span,
             textDirection: TextDirection.ltr,
           )..layout();
+          trackTextPainter(tp);
 
           switch (label.direction) {
             case LabelDirection.horizontal:
@@ -436,6 +437,7 @@ abstract class AxisChartPainter<D extends AxisChartData>
             text: span,
             textDirection: TextDirection.ltr,
           )..layout();
+          trackTextPainter(tp);
 
           switch (label.direction) {
             case LabelDirection.horizontal:
