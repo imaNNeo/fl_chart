@@ -113,4 +113,10 @@ class RenderGaugeChart extends RenderBaseChart<GaugeTouchResponse> {
     );
     canvas.restore();
   }
+
+  @override
+  void dispose() {
+    painter.dispose();
+    super.dispose();
+  }
 }
