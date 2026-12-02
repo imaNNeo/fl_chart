@@ -6,14 +6,45 @@ import 'package:flutter/widgets.dart';
 /// Base class of our painters.
 class BaseChartPainter<D extends BaseChartData> {
   /// Draws some basic elements
-  const BaseChartPainter();
+  BaseChartPainter();
+
+  /// The [TextPainter]s created while painting the current frame.
+  ///
+  /// A [TextPainter] must be disposed once it is no longer used, otherwise it
+  /// leaks. Charts create a lot of them on every frame, so instead of disposing
+  /// them at each call site, they are tracked here through [trackTextPainter]
+  /// and disposed together in [disposeTemporaryTextPainters].
+  final List<TextPainter> _temporaryTextPainters = <TextPainter>[];
+
+  /// Tracks [textPainter] so it is disposed with the other painters created
+  /// during the same paint pass.
+  @protected
+  void trackTextPainter(TextPainter textPainter) {
+    _temporaryTextPainters.add(textPainter);
+  }
+
+  /// Disposes the [TextPainter]s that were created while painting the previous
+  /// frame.
+  void disposeTemporaryTextPainters() {
+    for (final textPainter in _temporaryTextPainters) {
+      textPainter.dispose();
+    }
+    _temporaryTextPainters.clear();
+  }
+
+  /// Disposes the resources that this painter holds.
+  void dispose() {
+    disposeTemporaryTextPainters();
+  }
 
   // Paints [BaseChartData] into the provided canvas.
   void paint(
     BuildContext context,
     CanvasWrapper canvasWrapper,
     PaintHolder<D> holder,
-  ) {}
+  ) {
+    disposeTemporaryTextPainters();
+  }
 }
 
 /// Holds data for painting on canvas
