@@ -165,6 +165,19 @@ final lineHints = <String, PropertyHint>{
     max: 1,
     requires: {'isCurved': true},
   ),
+  'LineChartBarData.curveType': const PropertyHint(
+    requires: {'isCurved': true, 'spots': _stairSpots},
+    note: 'cubicTension overshoots between the flat steps, monotone does not.',
+  ),
+  'LineChartBarData.monotoneCurveSmoothness': const PropertyHint(
+    min: 0,
+    max: 1,
+    requires: {
+      'isCurved': true,
+      'curveType': LineChartCurveType.monotone,
+      'spots': _stairSpots,
+    },
+  ),
   'LineChartBarData.preventCurveOverShooting': const PropertyHint(
     requires: {'isCurved': true, 'spots': _stairSpots},
     note: 'The curve overshoots between the flat steps.',

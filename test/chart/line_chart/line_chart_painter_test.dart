@@ -1557,6 +1557,307 @@ void main() {
       final degrees = tangent!.angle * (180 / math.pi);
       expect(degrees, -45.0);
     });
+
+    test('cubicTension keeps the calls of main', () {
+      for (final (data, smoothness, prevent) in _cubicTensionCases) {
+        for (final d in data.bothWays) {
+          final bar = LineChartBarData(
+            spots: d.spots,
+            isCurved: true,
+            curveSmoothness: smoothness,
+            preventCurveOverShooting: prevent,
+          );
+          _expectCalls(
+            _record(d, bar),
+            _mainCubicTensionCalls(_pixels(d), smoothness, prevent: prevent),
+            tolerance: 1e-9,
+            reason: d.name,
+          );
+        }
+      }
+    });
+
+    group('curveType: monotone', () {
+      LineChartBarData monotone(_Data data, {double smoothness = 0.5}) =>
+          LineChartBarData(
+            spots: data.spots,
+            isCurved: true,
+            curveType: LineChartCurveType.monotone,
+            monotoneCurveSmoothness: smoothness,
+          );
+
+      test('cubicTension ignores monotoneCurveSmoothness', () {
+        for (final (data, smoothness, prevent) in _cubicTensionCases) {
+          for (final d in data.bothWays) {
+            final bar = LineChartBarData(
+              spots: d.spots,
+              isCurved: true,
+              curveSmoothness: smoothness,
+              preventCurveOverShooting: prevent,
+              monotoneCurveSmoothness: 0.9,
+            );
+            _expectCalls(
+              _record(d, bar),
+              _mainCubicTensionCalls(_pixels(d), smoothness, prevent: prevent),
+              tolerance: 1e-9,
+              reason: d.name,
+            );
+          }
+        }
+      });
+
+      test('#1722 does not go backwards with curveType monotone', () {
+        final bar = LineChartBarData(
+          spots: _issue1722.spots,
+          isCurved: true,
+          curveSmoothness: 0.5,
+          preventCurveOverShooting: true,
+          curveType: LineChartCurveType.monotone,
+        );
+        final firstX = _pixels(_issue1722).first.dx;
+
+        var minDx = double.infinity;
+        var prevX = double.negativeInfinity;
+        var worstBack = 0.0;
+        for (final metric in _draw(_issue1722, bar).computeMetrics()) {
+          for (var d = 0.0; d <= metric.length; d += 0.5) {
+            final x = metric.getTangentForOffset(d)!.position.dx;
+            worstBack = math.max(worstBack, prevX - x);
+            prevX = x;
+            minDx = math.min(minDx, x);
+          }
+        }
+
+        expect(worstBack, lessThan(0.01));
+        expect(minDx, greaterThanOrEqualTo(firstX - 0.01));
+        _expectInsideSegmentBoxes(_record(_issue1722, bar), _issue1722.name);
+      });
+
+      test('control points stay inside the box of their segment', () {
+        for (final data in [
+          _unevenFall,
+          _monoFall,
+          _peak,
+          _percent,
+          _salesPerHour,
+          _stairs,
+          _nonMonoX,
+          _dupXStairs,
+          _duplicateSpot,
+        ]) {
+          for (final d in data.bothWays) {
+            for (final smoothness in [0.5, 0.35, 1.5, -0.35]) {
+              _expectInsideSegmentBoxes(
+                _record(d, monotone(d, smoothness: smoothness)),
+                '${d.name}, smoothness $smoothness',
+              );
+            }
+          }
+        }
+      });
+
+      test(
+          'ignores preventCurveOverShooting, its threshold and curveSmoothness',
+          () {
+        for (final data in [_issue1722, _peak, _denseRise40]) {
+          final expected = _record(data, monotone(data));
+          for (final bar in [
+            monotone(data).copyWith(preventCurveOverShooting: true),
+            monotone(data).copyWith(
+              preventCurveOverShooting: true,
+              preventCurveOvershootingThreshold: 0,
+            ),
+            monotone(data).copyWith(curveSmoothness: 0.35),
+            monotone(data).copyWith(curveSmoothness: 12),
+          ]) {
+            _expectCalls(_record(data, bar), expected, reason: data.name);
+          }
+        }
+      });
+
+      final collinearData = [
+        _unevenFall,
+        _monoFall,
+        _peak,
+        _percent,
+        _salesPerHour,
+        _stairs,
+        _sample2,
+      ];
+
+      test('the handles of an inner spot are collinear and point the same way',
+          () {
+        for (final data in collinearData) {
+          for (final d in data.bothWays) {
+            for (final smoothness in [0.5, 0.35, 1.5]) {
+              final reason = '${d.name}, smoothness $smoothness';
+              final handles = _handlesOfInnerSpots(
+                _record(d, monotone(d, smoothness: smoothness)),
+              );
+              expect(handles, hasLength(d.spots.length - 2), reason: reason);
+              for (final (a, b) in handles) {
+                expect(a.distance, greaterThan(0), reason: reason);
+                expect(b.distance, greaterThan(0), reason: reason);
+                expect(
+                  (a.dx * b.dy - a.dy * b.dx).abs() / (a.distance * b.distance),
+                  lessThan(1e-9),
+                  reason: reason,
+                );
+                expect(
+                  a.dx * b.dx + a.dy * b.dy,
+                  greaterThan(0),
+                  reason: reason,
+                );
+              }
+            }
+          }
+        }
+      });
+
+      test('a vertical step of duplicate x has exactly 2 zero handles', () {
+        for (final smoothness in [0.5, 0.35, 1.5]) {
+          final handles = _handlesOfInnerSpots(
+            _record(_dupXStairs, monotone(_dupXStairs, smoothness: smoothness)),
+          );
+          expect(
+            handles.where((h) => h.$1.distance == 0 || h.$2.distance == 0),
+            hasLength(2),
+            reason: 'smoothness $smoothness',
+          );
+        }
+      });
+
+      test('reversed spots draw the same segments', () {
+        for (final data in collinearData) {
+          for (final smoothness in [0.5, 0.35, 1.5]) {
+            final reason = '${data.name}, smoothness $smoothness';
+            final forward = _segments(
+              _record(data, monotone(data, smoothness: smoothness)),
+            );
+            final reversed = _segments(
+              _record(
+                data.reversed,
+                monotone(data.reversed, smoothness: smoothness),
+              ),
+            );
+            expect(reversed, hasLength(forward.length), reason: reason);
+            for (var i = 0; i < forward.length; i++) {
+              final (p0, cp1, cp2, p3) = forward[i];
+              final (q3, cq2, cq1, q0) = reversed[forward.length - 1 - i];
+              for (final (a, b) in [
+                (p0, q0),
+                (cp1, cq1),
+                (cp2, cq2),
+                (p3, q3),
+              ]) {
+                expect((a - b).distance, lessThan(1e-6), reason: reason);
+              }
+            }
+          }
+        }
+      });
+
+      test('a spot closer than 0.71 pixels to the previous one is skipped', () {
+        for (final d in _tinyMiddle.bothWays) {
+          final calls = _record(d, monotone(d));
+          expect(
+            calls.where((call) => call.$1 == 'cubicTo'),
+            hasLength(2),
+            reason: d.name,
+          );
+          _expectInsideSegmentBoxes(calls, d.name);
+        }
+      });
+
+      test('isCurved false ignores curveType', () {
+        for (final d in [_sample2, _issue1722]) {
+          final bar = LineChartBarData(
+            spots: d.spots,
+            preventCurveOverShooting: true,
+            curveType: LineChartCurveType.monotone,
+          );
+          _expectCalls(
+            _record(d, bar),
+            _mainCubicTensionCalls(_pixels(d), 0, prevent: true),
+            reason: d.name,
+          );
+        }
+      });
+
+      test('one spot draws as in main', () {
+        final data = _Data(
+          'one spot',
+          const [FlSpot(1, 1)],
+          minX: 0,
+          maxX: 3,
+          minY: 0,
+          maxY: 3,
+        );
+        final point = _pixels(data).single;
+        final (name, args) = _record(data, monotone(data)).single;
+        expect(name, 'lineTo');
+        expect(args, [point.dx, point.dy]);
+
+        final cubicTension = _draw(
+          data,
+          LineChartBarData(spots: data.spots, isCurved: true),
+        );
+        final path = _draw(data, monotone(data));
+        expect(path.getBounds(), cubicTension.getBounds());
+        expect(
+          path.computeMetrics().length,
+          cubicTension.computeMetrics().length,
+        );
+      });
+
+      test('two spots draw a straight segment', () {
+        final data = _Data(
+          'two spots',
+          const [FlSpot.zero, FlSpot(3, 2)],
+          minX: 0,
+          maxX: 3,
+          minY: 0,
+          maxY: 3,
+        );
+        final calls = _record(data, monotone(data));
+        expect(calls.map((call) => call.$1), ['lineTo', 'cubicTo']);
+        final (p0, cp1, cp2, p3) = _segments(calls).single;
+        final line = p3 - p0;
+        for (final cp in [cp1, cp2]) {
+          final fromStart = cp - p0;
+          expect(
+            (line.dx * fromStart.dy - line.dy * fromStart.dx).abs() /
+                line.distance,
+            lessThan(1e-9),
+          );
+        }
+      });
+
+      test('monotoneCurveSmoothness 0 draws straight lines', () {
+        for (final d in [_peak, _issue1722]) {
+          final calls = _record(d, monotone(d, smoothness: 0));
+          expect(
+            calls.map((call) => call.$1),
+            List.filled(d.spots.length, 'lineTo'),
+            reason: d.name,
+          );
+        }
+      });
+
+      test('a duplicate last spot ends the curve on it', () {
+        final calls = _record(_duplicateLast, monotone(_duplicateLast));
+        final segments = _segments(calls);
+        expect(calls.where((call) => call.$1 == 'cubicTo'), hasLength(2));
+        expect(segments.last.$3, _pixels(_duplicateLast).last);
+        _expectInsideSegmentBoxes(calls, _duplicateLast.name);
+
+        final reversed = _duplicateLast.reversed;
+        _expectInsideSegmentBoxes(
+          _record(reversed, monotone(reversed)),
+          reversed.name,
+        );
+      });
+    });
   });
 
   group('generateStepBarPath()', () {
@@ -4688,4 +4989,402 @@ void main() {
       verify(mockCanvasWrapper.drawRect(captureAny, captureAny)).called(4);
     });
   });
+}
+
+typedef _Call = (String, List<double>);
+typedef _Segment = (Offset, Offset, Offset, Offset);
+
+class _RecordingPath implements Path {
+  final calls = <_Call>[];
+
+  @override
+  void moveTo(double x, double y) => calls.add(('moveTo', [x, y]));
+
+  @override
+  void lineTo(double x, double y) => calls.add(('lineTo', [x, y]));
+
+  @override
+  void cubicTo(
+    double x1,
+    double y1,
+    double x2,
+    double y2,
+    double x3,
+    double y3,
+  ) =>
+      calls.add(('cubicTo', [x1, y1, x2, y2, x3, y3]));
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnsupportedError('${invocation.memberName}');
+}
+
+class _Data {
+  _Data(
+    this.name,
+    this.spots, {
+    required this.minX,
+    required this.maxX,
+    required this.minY,
+    required this.maxY,
+    this.size = const Size(334, 300),
+  });
+
+  final String name;
+  final List<FlSpot> spots;
+  final double minX;
+  final double maxX;
+  final double minY;
+  final double maxY;
+  final Size size;
+
+  _Data get reversed => _Data(
+        '$name reversed',
+        spots.reversed.toList(),
+        minX: minX,
+        maxX: maxX,
+        minY: minY,
+        maxY: maxY,
+        size: size,
+      );
+
+  List<_Data> get bothWays => [this, reversed];
+}
+
+final _issue1722 = _Data(
+  '1722',
+  const [
+    FlSpot(1, 1),
+    FlSpot(2, 1),
+    FlSpot(20, 1),
+    FlSpot(21, 2),
+    FlSpot(22, 3),
+  ],
+  minX: 1,
+  maxX: 22,
+  minY: 0,
+  maxY: 4,
+);
+
+final _peak = _Data(
+  'peak',
+  const [FlSpot.zero, FlSpot(1, 10), FlSpot(2, 8), FlSpot(3, 0)],
+  minX: 0,
+  maxX: 3,
+  minY: 0,
+  maxY: 12,
+);
+
+final _salesPerHour = _Data(
+  'salesPerHour',
+  const [
+    FlSpot.zero,
+    FlSpot(1, 0),
+    FlSpot(2, 0),
+    FlSpot(3, 5),
+    FlSpot(4, 20),
+    FlSpot(5, 3),
+    FlSpot(6, 0),
+    FlSpot(7, 0),
+  ],
+  minX: 0,
+  maxX: 7,
+  minY: 0,
+  maxY: 25,
+);
+
+final _percent = _Data(
+  'percent',
+  const [
+    FlSpot(0, 100),
+    FlSpot(1, 100),
+    FlSpot(2, 40),
+    FlSpot(3, 0),
+    FlSpot(4, 0),
+    FlSpot(5, 60),
+    FlSpot(6, 100),
+  ],
+  minX: 0,
+  maxX: 6,
+  minY: 0,
+  maxY: 100,
+);
+
+final _stairs = _Data(
+  'stairs',
+  const [
+    FlSpot(0, 1),
+    FlSpot(1, 1),
+    FlSpot(2, 1),
+    FlSpot(3, 5),
+    FlSpot(4, 5),
+    FlSpot(5, 5),
+    FlSpot(6, 2),
+    FlSpot(7, 2),
+    FlSpot(8, 2),
+    FlSpot(9, 6),
+    FlSpot(10, 6),
+  ],
+  minX: 0,
+  maxX: 10,
+  minY: 0,
+  maxY: 7,
+);
+
+final _monoFall = _Data(
+  'monoFall',
+  const [FlSpot(0, 10), FlSpot(1, 9), FlSpot(2, 1), FlSpot(3, 0)],
+  minX: 0,
+  maxX: 3,
+  minY: 0,
+  maxY: 10,
+);
+
+final _sample2 = _Data(
+  'sample2',
+  const [
+    FlSpot(0, 3),
+    FlSpot(2.6, 2),
+    FlSpot(4.9, 5),
+    FlSpot(6.8, 3.1),
+    FlSpot(8, 4),
+    FlSpot(9.5, 3),
+    FlSpot(11, 4),
+  ],
+  minX: 0,
+  maxX: 11,
+  minY: 0,
+  maxY: 6,
+);
+
+final _unevenFall = _Data(
+  'unevenFall',
+  const [FlSpot(0, 10), FlSpot(1, 9), FlSpot(10, 0), FlSpot(11, 0.5)],
+  minX: 0,
+  maxX: 11,
+  minY: 0,
+  maxY: 10,
+);
+
+final _nonMonoX = _Data(
+  'nonMonoX',
+  const [FlSpot.zero, FlSpot(2, 1), FlSpot(1, 2), FlSpot(3, 3)],
+  minX: 0,
+  maxX: 3,
+  minY: 0,
+  maxY: 3,
+);
+
+final _dupXStairs = _Data(
+  'dupXStairs',
+  const [FlSpot.zero, FlSpot(1, 0), FlSpot(1, 5), FlSpot(2, 5), FlSpot(3, 5)],
+  minX: 0,
+  maxX: 3,
+  minY: 0,
+  maxY: 6,
+);
+
+final _tinyMiddle = _Data(
+  'tinyMiddle',
+  const [FlSpot.zero, FlSpot(1, 2), FlSpot(1.004, 2), FlSpot(2, 0)],
+  minX: 0,
+  maxX: 2,
+  minY: 0,
+  maxY: 3,
+);
+
+final _duplicateSpot = _Data(
+  'duplicateSpot',
+  const [FlSpot.zero, FlSpot(1, 2), FlSpot(1, 2), FlSpot(2, 0)],
+  minX: 0,
+  maxX: 2,
+  minY: 0,
+  maxY: 3,
+);
+
+final _duplicateLast = _Data(
+  'duplicateLast',
+  const [FlSpot.zero, FlSpot(1, 2), FlSpot(2, 0), FlSpot(2, 0)],
+  minX: 0,
+  maxX: 2,
+  minY: 0,
+  maxY: 3,
+);
+
+final _denseRise40 = _Data(
+  'denseRise40',
+  [for (var i = 0; i < 40; i++) FlSpot(i.toDouble(), 2.5 * i)],
+  minX: 0,
+  maxX: 39,
+  minY: 0,
+  maxY: 100,
+  size: const Size(334, 600),
+);
+
+final List<(_Data, double, bool)> _cubicTensionCases = [
+  (_sample2, 0.35, false),
+  (_percent, 0.35, false),
+  (_issue1722, 0.5, true),
+  (_stairs, 0.35, true),
+];
+
+PaintHolder<LineChartData> _holder(_Data data) {
+  final chartData = LineChartData(
+    minX: data.minX,
+    maxX: data.maxX,
+    minY: data.minY,
+    maxY: data.maxY,
+  );
+  return PaintHolder<LineChartData>(
+    chartData,
+    chartData,
+    TextScaler.noScaling,
+  );
+}
+
+List<Offset> _pixels(_Data data) {
+  final painter = LineChartPainter();
+  final holder = _holder(data);
+  return [
+    for (final spot in data.spots)
+      Offset(
+        painter.getPixelX(spot.x, data.size, holder),
+        painter.getPixelY(spot.y, data.size, holder),
+      ),
+  ];
+}
+
+Path _draw(_Data data, LineChartBarData bar, {Path? appendToPath}) =>
+    LineChartPainter().generateNormalBarPath(
+      data.size,
+      bar,
+      bar.spots,
+      _holder(data),
+      appendToPath: appendToPath,
+    );
+
+List<_Call> _record(_Data data, LineChartBarData bar) {
+  final path = _RecordingPath();
+  _draw(data, bar, appendToPath: path);
+  return path.calls;
+}
+
+List<_Call> _mainCubicTensionCalls(
+  List<Offset> points,
+  double smoothness, {
+  bool prevent = false,
+  double threshold = 10,
+}) {
+  final calls = <_Call>[
+    ('lineTo', [points.first.dx, points.first.dy]),
+  ];
+  var temp = Offset.zero;
+  for (var i = 1; i < points.length; i++) {
+    final current = points[i];
+    final previous = points[i - 1];
+    final next = points[i + 1 < points.length ? i + 1 : i];
+    final controlPoint1 = previous + temp;
+    temp = ((next - previous) / 2) * smoothness;
+    if (prevent) {
+      if ((next - current).dy <= threshold ||
+          (current - previous).dy <= threshold) {
+        temp = Offset(temp.dx, 0);
+      }
+      if ((next - current).dx <= threshold ||
+          (current - previous).dx <= threshold) {
+        temp = Offset(0, temp.dy);
+      }
+    }
+    final controlPoint2 = current - temp;
+    calls.add(
+      (
+        'cubicTo',
+        [
+          controlPoint1.dx,
+          controlPoint1.dy,
+          controlPoint2.dx,
+          controlPoint2.dy,
+          current.dx,
+          current.dy,
+        ],
+      ),
+    );
+  }
+  return calls;
+}
+
+void _expectCalls(
+  List<_Call> actual,
+  List<_Call> expected, {
+  required String reason,
+  double tolerance = 0,
+}) {
+  expect(
+    actual.map((call) => call.$1),
+    expected.map((call) => call.$1),
+    reason: reason,
+  );
+  for (var i = 0; i < actual.length; i++) {
+    expect(actual[i].$2.length, expected[i].$2.length, reason: reason);
+    for (var j = 0; j < actual[i].$2.length; j++) {
+      expect(
+        actual[i].$2[j],
+        closeTo(expected[i].$2[j], tolerance),
+        reason: '$reason, call $i',
+      );
+    }
+  }
+}
+
+List<_Segment> _segments(List<_Call> calls) {
+  var start = Offset(calls.first.$2[0], calls.first.$2[1]);
+  final segments = <_Segment>[];
+  for (final (name, args) in calls.skip(1)) {
+    final segment = name == 'cubicTo'
+        ? (
+            start,
+            Offset(args[0], args[1]),
+            Offset(args[2], args[3]),
+            Offset(args[4], args[5]),
+          )
+        : (start, start, Offset(args[0], args[1]), Offset(args[0], args[1]));
+    segments.add(segment);
+    start = segment.$4;
+  }
+  return segments;
+}
+
+void _expectInsideSegmentBoxes(List<_Call> calls, String reason) {
+  for (final (p0, cp1, cp2, p3) in _segments(calls)) {
+    for (final cp in [cp1, cp2]) {
+      expect(cp.isFinite, isTrue, reason: reason);
+      expect(
+        cp.dx,
+        inInclusiveRange(
+          math.min(p0.dx, p3.dx) - 1e-9,
+          math.max(p0.dx, p3.dx) + 1e-9,
+        ),
+        reason: reason,
+      );
+      expect(
+        cp.dy,
+        inInclusiveRange(
+          math.min(p0.dy, p3.dy) - 1e-9,
+          math.max(p0.dy, p3.dy) + 1e-9,
+        ),
+        reason: reason,
+      );
+    }
+  }
+}
+
+List<(Offset, Offset)> _handlesOfInnerSpots(List<_Call> calls) {
+  final segments = _segments(calls);
+  return [
+    for (var i = 0; i + 1 < segments.length; i++)
+      (
+        segments[i].$4 - segments[i].$3,
+        segments[i + 1].$2 - segments[i].$4,
+      ),
+  ];
 }
