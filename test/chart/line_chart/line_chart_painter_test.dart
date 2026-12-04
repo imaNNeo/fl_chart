@@ -210,7 +210,7 @@ void main() {
         holder,
       );
 
-      verify(mockCanvasWrapper.clipRect(any)).called(3);
+      verify(mockCanvasWrapper.clipRect(any)).called(2);
       verifyNever(mockCanvasWrapper.saveLayer(any, any));
       verify(mockCanvasWrapper.drawDot(any, any, any)).called(12);
       verify(mockCanvasWrapper.drawPath(any, any)).called(3);
@@ -459,7 +459,7 @@ void main() {
         holder,
       );
 
-      verify(mockCanvasWrapper.clipRect(any)).called(3);
+      verify(mockCanvasWrapper.clipRect(any)).called(2);
       verifyNever(mockCanvasWrapper.saveLayer(any, any));
       verify(mockCanvasWrapper.drawDot(any, any, any)).called(12);
       verify(mockCanvasWrapper.drawPath(any, any)).called(3);
@@ -487,10 +487,10 @@ void main() {
       final rect = verifyResult.captured.single as Rect;
       verifyResult.called(1);
       // No side is clipped, so every boundary is left unbounded.
-      expect(rect.left, double.negativeInfinity);
-      expect(rect.top, double.negativeInfinity);
-      expect(rect.right, double.infinity);
-      expect(rect.bottom, double.infinity);
+      expect(rect.left, -1e5);
+      expect(rect.top, -1e5);
+      expect(rect.right, 400 + 1e5);
+      expect(rect.bottom, 400 + 1e5);
     });
 
     test('test 2', () {
@@ -535,10 +535,10 @@ void main() {
       final rect = verifyResult.captured.single as Rect;
       verifyResult.called(1);
       // Only left and right are clipped; top and bottom stay unbounded.
-      expect(rect.left, 4);
-      expect(rect.top, double.negativeInfinity);
-      expect(rect.right, 396);
-      expect(rect.bottom, double.infinity);
+      expect(rect.left, 0);
+      expect(rect.top, -1e5);
+      expect(rect.right, 400);
+      expect(rect.bottom, 400 + 1e5);
     });
 
     test('test 3', () {
@@ -585,10 +585,10 @@ void main() {
       final verifyResult = verify(mockCanvasWrapper.clipRect(captureAny));
       final rect = verifyResult.captured.single as Rect;
       verifyResult.called(1);
-      expect(rect.left, 4);
-      expect(rect.top, 4);
-      expect(rect.right, 396);
-      expect(rect.bottom, 396);
+      expect(rect.left, 0);
+      expect(rect.top, 0);
+      expect(rect.right, 400);
+      expect(rect.bottom, 400);
     });
 
     test('test 4 - enabling one side does not clip the others (#1262)', () {
@@ -619,10 +619,42 @@ void main() {
       final rect = verifyResult.captured.single as Rect;
       verifyResult.called(1);
       // Only the left side is clipped; the other three stay unbounded.
-      expect(rect.left, 4);
-      expect(rect.top, double.negativeInfinity);
-      expect(rect.right, double.infinity);
-      expect(rect.bottom, double.infinity);
+      expect(rect.left, 0);
+      expect(rect.top, -1e5);
+      expect(rect.right, 400 + 1e5);
+      expect(rect.bottom, 400 + 1e5);
+    });
+
+    test('test 5 - open sides stay open on a very large canvas (#983)', () {
+      const viewSize = Size(200000, 200000);
+
+      final data = LineChartData(
+        clipData: const FlClipData(
+          top: false,
+          bottom: false,
+          left: true,
+          right: false,
+        ),
+      );
+
+      final lineChartPainter = LineChartPainter();
+      final holder =
+          PaintHolder<LineChartData>(data, data, TextScaler.noScaling);
+      final mockCanvasWrapper = MockCanvasWrapper();
+      when(mockCanvasWrapper.size).thenAnswer((realInvocation) => viewSize);
+      when(mockCanvasWrapper.canvas).thenReturn(MockCanvas());
+      lineChartPainter.clipToBorder(
+        mockCanvasWrapper,
+        holder,
+      );
+
+      final rect = verify(mockCanvasWrapper.clipRect(captureAny))
+          .captured
+          .single as Rect;
+      expect(rect.left, 0);
+      expect(rect.top, lessThan(0));
+      expect(rect.right, greaterThan(viewSize.width));
+      expect(rect.bottom, greaterThan(viewSize.height));
     });
   });
 

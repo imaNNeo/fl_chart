@@ -72,19 +72,8 @@ class LineChartPainter extends AxisChartPainter<LineChartData> {
         ..clipRect(Offset.zero & canvasWrapper.size);
     }
     if (data.clipData.any && holder.chartVirtualRect == null) {
-      // A clip needs no offscreen layer, save() is enough. The first clip
-      // keeps the area the layer bounds used to limit drawing to.
-      canvasWrapper
-        ..save()
-        ..clipRect(
-          Rect.fromLTWH(
-            0,
-            -40,
-            canvasWrapper.size.width + 40,
-            canvasWrapper.size.height + 40,
-          ),
-        );
-
+      // A clip needs no offscreen layer, save() is enough.
+      canvasWrapper.save();
       clipToBorder(canvasWrapper, holder);
     }
     super.paint(context, canvasWrapper, holder);
@@ -147,9 +136,13 @@ class LineChartPainter extends AxisChartPainter<LineChartData> {
       super.drawExtraLines(context, canvasWrapper, holder);
     }
 
+    if (data.clipData.any && holder.chartVirtualRect == null) {
+      canvasWrapper.restore();
+    }
+
     drawTouchedSpotsIndicator(canvasWrapper, lineIndexDrawingInfo, holder);
 
-    if (data.clipData.any || holder.chartVirtualRect != null) {
+    if (holder.chartVirtualRect != null) {
       canvasWrapper.restore();
     }
 
@@ -201,37 +194,19 @@ class LineChartPainter extends AxisChartPainter<LineChartData> {
     CanvasWrapper canvasWrapper,
     PaintHolder<LineChartData> holder,
   ) {
-    final data = holder.data;
     final viewSize = canvasWrapper.size;
-    final clip = data.clipData;
-    final border = data.borderData.show ? data.borderData.border : null;
+    final clip = holder.data.clipData;
 
-    // Sides that aren't enabled in [clip] must stay unclipped. We extend their
-    // boundary to infinity so [Canvas.clipRect] only clips the enabled sides
-    // (otherwise enabling any single side would clip all four).
-    var left = double.negativeInfinity;
-    var top = double.negativeInfinity;
-    var right = double.infinity;
-    var bottom = double.infinity;
-
-    if (clip.left) {
-      final borderWidth = border?.left.width ?? 0;
-      left = borderWidth / 2;
-    }
-    if (clip.top) {
-      final borderWidth = border?.top.width ?? 0;
-      top = borderWidth / 2;
-    }
-    if (clip.right) {
-      final borderWidth = border?.right.width ?? 0;
-      right = viewSize.width - (borderWidth / 2);
-    }
-    if (clip.bottom) {
-      final borderWidth = border?.bottom.width ?? 0;
-      bottom = viewSize.height - (borderWidth / 2);
-    }
-
-    canvasWrapper.clipRect(Rect.fromLTRB(left, top, right, bottom));
+    // A margin past the canvas stands for no clip: an infinite side voids the whole clip, and a huge one loses float32 precision once rotated.
+    const unclipped = 1e5;
+    canvasWrapper.clipRect(
+      Rect.fromLTRB(
+        clip.left ? 0 : -unclipped,
+        clip.top ? 0 : -unclipped,
+        clip.right ? viewSize.width : viewSize.width + unclipped,
+        clip.bottom ? viewSize.height : viewSize.height + unclipped,
+      ),
+    );
   }
 
   @visibleForTesting
