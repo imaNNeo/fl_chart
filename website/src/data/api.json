@@ -2040,19 +2040,31 @@
         "name": "curveSmoothness",
         "type": "double",
         "defaultValue": "0.35",
-        "description": "If `isCurved` is true, it determines smoothness of the curved edges."
+        "description": "If `isCurved` is true, it determines smoothness of the curved edges.\n\nNot used if `curveType` is [`LineChartCurveType.monotone`](#linechartcurvetype), see `monotoneCurveSmoothness`."
+      },
+      {
+        "name": "curveType",
+        "type": "LineChartCurveType",
+        "defaultValue": "LineChartCurveType.cubicTension",
+        "description": "The algorithm of the curve, only used if `isCurved` is true.\n\n[`LineChartCurveType.monotone`](#linechartcurvetype) keeps every segment between its two spots in x and y,\njoins the segments (with a `monotoneCurveSmoothness` above 0) without a corner at every spot that lies strictly between its neighbours in x or in y\n(so spots whose x only increases never get a corner),\nand draws the same path when the spots are reversed (as the second line of a [`BetweenBarsData`](#betweenbarsdata)).\nIt changes the shape of curves that did not overshoot too.\nIt ignores `preventCurveOverShooting` and `preventCurveOvershootingThreshold`.\nA spot that lies between its neighbours in neither x nor y, such as both ends of a vertical step\nor a peak where x turns back, gets a sharp corner.\nA spot closer than 0.71 pixels to the previous drawn spot is skipped,\nso such data is the one exception that can draw differently when the spots are reversed."
+      },
+      {
+        "name": "monotoneCurveSmoothness",
+        "type": "double",
+        "defaultValue": "0.5",
+        "description": "If `isCurved` is true and `curveType` is [`LineChartCurveType.monotone`](#linechartcurvetype),\nit determines the smoothness of the curve.\nThe default 0.5 matches the ECharts `smooth: true`, 0 or less draws straight lines."
       },
       {
         "name": "preventCurveOverShooting",
         "type": "bool",
         "defaultValue": "false",
-        "description": "Prevents overshooting when drawing a curve line on linear sequence spots,\ncheck this [issue](https://github.com/imaNNeo/fl_chart/issues/25)."
+        "description": "Prevents overshooting when drawing a curve line on linear sequence spots,\ncheck this [issue](https://github.com/imaNNeo/fl_chart/issues/25).\n\nNot used if `curveType` is [`LineChartCurveType.monotone`](#linechartcurvetype), which never overshoots."
       },
       {
         "name": "preventCurveOvershootingThreshold",
         "type": "double",
         "defaultValue": "10.0",
-        "description": "Applies threshold for `preventCurveOverShooting` algorithm."
+        "description": "Applies threshold for `preventCurveOverShooting` algorithm.\n\nNot used if `curveType` is [`LineChartCurveType.monotone`](#linechartcurvetype), which never overshoots."
       },
       {
         "name": "isStrokeCapRound",
@@ -2119,6 +2131,20 @@
         "type": "LineChartStepData",
         "defaultValue": "const LineChartStepData()",
         "description": "Holds data for representing a Step Line Chart, and works only if `isStepLineChart` is true."
+      }
+    ]
+  },
+  "LineChartCurveType": {
+    "page": "line_chart.md",
+    "mode": "enumValues",
+    "members": [
+      {
+        "name": "cubicTension",
+        "description": "The default curve: a cubic Bézier through each spot whose handles follow\nthe line between the previous and the next spot.\nIt can overshoot the spots, [`LineChartBarData.preventCurveOverShooting`](#linechartbardata) reduces it."
+      },
+      {
+        "name": "monotone",
+        "description": "A curve ported from Apache ECharts that keeps every segment, in x and y,\nbetween its two spots, so it never overshoots them.\nWith a [`LineChartBarData.monotoneCurveSmoothness`](#linechartbardata) above 0, where a spot lies\nstrictly between its neighbours in x or in y, the handles on both sides of it\nare collinear and point the same way, so the curve has no corner there;\nspots whose x only increases never get a corner.\nA spot that lies between its neighbours in neither x nor y, such as both\nends of a vertical step or a peak where x turns back, gets a sharp corner.\nExcept where a spot is closer than 0.71 pixels to the previous one,\nthe spots draw the same path in either order, so the edge of a\n[`BetweenBarsData`](#betweenbarsdata) fill follows the line.\nIts smoothness is [`LineChartBarData.monotoneCurveSmoothness`](#linechartbardata)."
       }
     ]
   },

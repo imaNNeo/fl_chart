@@ -51,9 +51,11 @@ When you change the chart's state, it animates to the new state internally (usin
 |gradientArea|`LineChartGradientArea`|`LineChartGradientArea.rectAroundTheLine`|Only effective if `gradient` is provided.<br><br>It will be used to determine the area of the gradient.|
 |barWidth|`double`|`2.0`|Determines thickness of drawing line.|
 |isCurved|`bool`|`false`|If it's true, [`LineChart`](https://pub.dev/documentation/fl_chart/latest/fl_chart/LineChart-class.html) draws the line with curved edges, otherwise it draws line with hard edges.|
-|curveSmoothness|`double`|`0.35`|If `isCurved` is true, it determines smoothness of the curved edges.|
-|preventCurveOverShooting|`bool`|`false`|Prevents overshooting when drawing a curve line on linear sequence spots, check this [issue](https://github.com/imaNNeo/fl_chart/issues/25).|
-|preventCurveOvershootingThreshold|`double`|`10.0`|Applies threshold for `preventCurveOverShooting` algorithm.|
+|curveSmoothness|`double`|`0.35`|If `isCurved` is true, it determines smoothness of the curved edges.<br><br>Not used if `curveType` is [`LineChartCurveType.monotone`](#linechartcurvetype), see `monotoneCurveSmoothness`.|
+|curveType|`LineChartCurveType`|`LineChartCurveType.cubicTension`|The algorithm of the curve, only used if `isCurved` is true.<br><br>[`LineChartCurveType.monotone`](#linechartcurvetype) keeps every segment between its two spots in x and y, joins the segments (with a `monotoneCurveSmoothness` above 0) without a corner at every spot that lies strictly between its neighbours in x or in y (so spots whose x only increases never get a corner), and draws the same path when the spots are reversed (as the second line of a [`BetweenBarsData`](#betweenbarsdata)). It changes the shape of curves that did not overshoot too. It ignores `preventCurveOverShooting` and `preventCurveOvershootingThreshold`. A spot that lies between its neighbours in neither x nor y, such as both ends of a vertical step or a peak where x turns back, gets a sharp corner. A spot closer than 0.71 pixels to the previous drawn spot is skipped, so such data is the one exception that can draw differently when the spots are reversed.|
+|monotoneCurveSmoothness|`double`|`0.5`|If `isCurved` is true and `curveType` is [`LineChartCurveType.monotone`](#linechartcurvetype), it determines the smoothness of the curve. The default 0.5 matches the ECharts `smooth: true`, 0 or less draws straight lines.|
+|preventCurveOverShooting|`bool`|`false`|Prevents overshooting when drawing a curve line on linear sequence spots, check this [issue](https://github.com/imaNNeo/fl_chart/issues/25).<br><br>Not used if `curveType` is [`LineChartCurveType.monotone`](#linechartcurvetype), which never overshoots.|
+|preventCurveOvershootingThreshold|`double`|`10.0`|Applies threshold for `preventCurveOverShooting` algorithm.<br><br>Not used if `curveType` is [`LineChartCurveType.monotone`](#linechartcurvetype), which never overshoots.|
 |isStrokeCapRound|`bool`|`false`|If true, the start and end of the line are round ([`StrokeCap.round`](https://api.flutter.dev/flutter/dart-ui/StrokeCap.html)), otherwise they are flat ([`StrokeCap.butt`](https://api.flutter.dev/flutter/dart-ui/StrokeCap.html)).|
 |isStrokeJoinRound|`bool`|`false`|If true, the corners of the line are round ([`StrokeJoin.round`](https://api.flutter.dev/flutter/dart-ui/StrokeJoin.html)), otherwise they are sharp ([`StrokeJoin.miter`](https://api.flutter.dev/flutter/dart-ui/StrokeJoin.html)).|
 |belowBarData|`BarAreaData?`|`BarAreaData()`|Fills the space below the line, using a color or gradient, see [`BarAreaData`](#barareadata).|
@@ -73,6 +75,14 @@ When you change the chart's state, it animates to the new state internally (usin
 |:----|:----------|
 |rectAroundTheLine|The gradient area will be around the line only, meaning the gradient will exactly wrap around the curve.|
 |wholeChart|The entire chart area will be used as the gradient area for the curve.|
+<!-- /api -->
+
+### LineChartCurveType
+<!-- api:LineChartCurveType -->
+|Value|Description|
+|:----|:----------|
+|cubicTension|The default curve: a cubic Bézier through each spot whose handles follow the line between the previous and the next spot. It can overshoot the spots, [`LineChartBarData.preventCurveOverShooting`](#linechartbardata) reduces it.|
+|monotone|A curve ported from Apache ECharts that keeps every segment, in x and y, between its two spots, so it never overshoots them. With a [`LineChartBarData.monotoneCurveSmoothness`](#linechartbardata) above 0, where a spot lies strictly between its neighbours in x or in y, the handles on both sides of it are collinear and point the same way, so the curve has no corner there; spots whose x only increases never get a corner. A spot that lies between its neighbours in neither x nor y, such as both ends of a vertical step or a peak where x turns back, gets a sharp corner. Except where a spot is closer than 0.71 pixels to the previous one, the spots draw the same path in either order, so the edge of a [`BetweenBarsData`](#betweenbarsdata) fill follows the line. Its smoothness is [`LineChartBarData.monotoneCurveSmoothness`](#linechartbardata).|
 <!-- /api -->
 
 ### LineChartStepData
