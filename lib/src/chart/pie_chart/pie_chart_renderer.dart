@@ -164,7 +164,10 @@ class RenderPieChart extends RenderBaseChart<PieTouchResponse>
     if (!targetData.pieTouchData.enabled) {
       return false;
     }
-    return super.hitTestSelf(position);
+    return painter
+            .handleTouch(position, mockTestSize ?? size, paintHolder)
+            .touchedSectionIndex !=
+        -1;
   }
 
   @override

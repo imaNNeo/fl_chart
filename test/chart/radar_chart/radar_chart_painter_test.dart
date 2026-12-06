@@ -1113,6 +1113,51 @@ void main() {
     });
   });
 
+  group('isInsideRadarBorder()', () {
+    const viewSize = Size(200, 200);
+
+    PaintHolder<RadarChartData> createHolder(RadarShape shape) {
+      final data = RadarChartData(
+        radarShape: shape,
+        dataSets: [
+          RadarDataSet(
+            dataEntries: [
+              const RadarEntry(value: 1),
+              const RadarEntry(value: 2),
+              const RadarEntry(value: 3),
+              const RadarEntry(value: 2),
+              const RadarEntry(value: 1),
+            ],
+          ),
+        ],
+      );
+      return PaintHolder<RadarChartData>(data, data, TextScaler.noScaling);
+    }
+
+    test('test 1 circle', () {
+      final painter = RadarChartPainter();
+      final holder = createHolder(RadarShape.circle);
+      bool inside(Offset position) =>
+          painter.isInsideRadarBorder(position, viewSize, holder);
+
+      expect(inside(const Offset(100, 100)), isTrue);
+      expect(inside(const Offset(100, 21)), isTrue);
+      expect(inside(const Offset(100, 15)), isFalse);
+      expect(inside(const Offset(185, 100)), isFalse);
+    });
+
+    test('test 2 polygon', () {
+      final painter = RadarChartPainter();
+      final holder = createHolder(RadarShape.polygon);
+      bool inside(Offset position) =>
+          painter.isInsideRadarBorder(position, viewSize, holder);
+
+      expect(inside(const Offset(100, 100)), isTrue);
+      expect(inside(const Offset(144, 39.5)), isFalse);
+      expect(inside(const Offset(5, 5)), isFalse);
+    });
+  });
+
   group('radarCenterY()', () {
     test('test 1', () {
       final painter = RadarChartPainter();

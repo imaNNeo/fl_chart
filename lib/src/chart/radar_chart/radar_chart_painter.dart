@@ -440,6 +440,23 @@ class RadarChartPainter extends BaseChartPainter<RadarChartData> {
     return null;
   }
 
+  /// Whether [localPosition] is inside the radar border drawn by [drawTicks].
+  bool isInsideRadarBorder(
+    Offset localPosition,
+    Size viewSize,
+    PaintHolder<RadarChartData> holder,
+  ) {
+    final data = holder.data;
+    final centerX = radarCenterX(viewSize);
+    final centerY = radarCenterY(viewSize);
+    final radius = radarRadius(viewSize);
+    if (data.radarShape == RadarShape.circle) {
+      return (localPosition - Offset(centerX, centerY)).distance <= radius;
+    }
+    return _generatePolygonPath(centerX, centerY, radius, data.titleCount)
+        .contains(localPosition);
+  }
+
   @visibleForTesting
   double radarCenterY(Size size) => size.height / 2.0;
 

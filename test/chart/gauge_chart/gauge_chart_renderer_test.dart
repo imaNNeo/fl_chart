@@ -161,5 +161,21 @@ void main() {
       expect(renderGaugeChart.targetData, data);
       expect(renderGaugeChart.textScaler, const TextScaler.linear(22));
     });
+
+    test('test 5 hitTestSelf is false when touch is disabled', () {
+      final renderGaugeChart = RenderGaugeChart(
+        mockBuildContext,
+        createData(),
+        GaugeChartData(
+          rings: createTargetData().rings,
+          touchData: GaugeTouchData(enabled: false),
+        ),
+        textScaler,
+      )
+        ..mockTestSize = mockSize
+        ..painter = mockPainter;
+
+      expect(renderGaugeChart.hitTestSelf(Offset.zero), false);
+    });
   });
 }

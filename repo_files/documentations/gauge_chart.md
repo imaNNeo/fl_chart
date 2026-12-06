@@ -343,7 +343,7 @@ Built-in implementations:
 <!-- /api -->
 
 ### GaugeTouchedRing
-A touch inside the arc's angular range always produces a `GaugeTouchedRing` — even when it falls in the gap between rings (`ringsSpace`) or outside every ring's radial band. In those cases `touchedRing` is null and `touchedRingIndex` is `-1`, but `touchValue` is still filled in.
+A touch inside the arc's angular range always produces a `GaugeTouchedRing` — even when it falls in the gap between rings (`ringsSpace`) or outside every ring's radial band. In those cases `touchedRing` is null and `touchedRingIndex` is `-1`, but `touchValue` is still filled in; a tap there goes through to the widgets below without calling `touchCallback`, so you only get this response when a drag that started on a ring moves off it, or a mouse pointer leaves the ring.
 
 When the hit ring is a [GaugeProgressRing](#GaugeProgressRing), `isOnValue` is `true` if the touch sits on the filled portion (`touchValue <= ring.value`).
 
