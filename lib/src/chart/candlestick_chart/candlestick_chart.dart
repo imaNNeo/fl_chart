@@ -91,7 +91,6 @@ class _CandlestickChartState extends AnimatedWidgetBaseState<CandlestickChart> {
         touchedSpots!.axisCoordinate.dy <= candlestickChartData.maxY;
 
     final providedPainter = candlestickChartData.touchedPointIndicator?.painter;
-    // Follows the app's text color, like the rest of the theme-aware defaults.
     final indicatorColor =
         (DefaultTextStyle.of(context).style.color ?? const Color(0xFF79747E))
             .withValues(alpha: 0.5);
