@@ -119,4 +119,10 @@ class RenderRadarChart extends RenderBaseChart<RadarTouchResponse> {
       ),
     );
   }
+
+  @override
+  void dispose() {
+    painter.dispose();
+    super.dispose();
+  }
 }

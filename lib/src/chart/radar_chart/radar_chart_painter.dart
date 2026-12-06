@@ -490,6 +490,13 @@ class RadarChartPainter extends BaseChartPainter<RadarChartData> {
 
     return dataSetsPosition;
   }
+
+  @override
+  void dispose() {
+    super.dispose();
+    _ticksTextPaint.dispose();
+    _titleTextPaint.dispose();
+  }
 }
 
 class RadarDataSetsPosition {

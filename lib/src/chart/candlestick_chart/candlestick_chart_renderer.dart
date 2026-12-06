@@ -152,4 +152,10 @@ class RenderCandlestickChart extends RenderBaseChart<CandlestickTouchResponse> {
       ),
     );
   }
+
+  @override
+  void dispose() {
+    painter.dispose();
+    super.dispose();
+  }
 }

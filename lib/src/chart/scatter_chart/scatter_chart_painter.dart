@@ -149,6 +149,7 @@ class ScatterChartPainter extends AxisChartPainter<ScatterChartData> {
           textDirection: holder.data.scatterLabelSettings.textDirection,
           textScaler: holder.textScaler,
         )..layout(maxWidth: viewSize.width);
+        trackTextPainter(tp);
 
         final pixelX = getPixelX(scatterSpot.x, viewSize, holder);
         final pixelY = getPixelY(scatterSpot.y, viewSize, holder);
@@ -303,6 +304,7 @@ class ScatterChartPainter extends AxisChartPainter<ScatterChartData> {
       textDirection: tooltipItem.textDirection,
       textScaler: holder.textScaler,
     )..layout(maxWidth: tooltipData.maxContentWidth);
+    trackTextPainter(drawingTextPainter);
 
     final width = drawingTextPainter.width;
     final height = drawingTextPainter.height;

@@ -149,4 +149,10 @@ class RenderScatterChart extends RenderBaseChart<ScatterTouchResponse> {
       ),
     );
   }
+
+  @override
+  void dispose() {
+    painter.dispose();
+    super.dispose();
+  }
 }

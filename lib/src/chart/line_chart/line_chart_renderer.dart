@@ -144,4 +144,10 @@ class RenderLineChart extends RenderBaseChart<LineTouchResponse> {
       ),
     );
   }
+
+  @override
+  void dispose() {
+    painter.dispose();
+    super.dispose();
+  }
 }
