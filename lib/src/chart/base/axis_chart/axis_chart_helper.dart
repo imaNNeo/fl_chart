@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:fl_chart/fl_chart.dart';
 import 'package:fl_chart/src/utils/utils.dart';
 import 'package:flutter/widgets.dart';
@@ -11,6 +13,8 @@ class AxisChartHelper {
 
   static final _singleton = AxisChartHelper._internal();
 
+  static const double _roundingSlackPerMagnitude = 4 * 2.220446049250313e-16;
+
   /// Iterates over an axis from [min] to [max].
   ///
   /// [interval] determines each step
@@ -20,6 +24,17 @@ class AxisChartHelper {
   ///
   /// If [maxIncluded] is true, it ends at [max] value,
   /// otherwise it ends at [max] - [interval]
+  ///
+  /// When [interval] is finite, [max] is within [interval] / 100000 of [min],
+  /// [minIncluded] is true and [maxIncluded] is false, it yields only [min],
+  /// unless [includeMinOnZeroRange] is false.
+  ///
+  /// When [visibleMin] and [visibleMax] (in axis values) are given, values
+  /// more than two [interval]s plus a few ulps of the axis values outside of
+  /// them are skipped; every yielded value equals the one yielded without
+  /// them, and [min] and [max] are yielded as without them. It iterates the
+  /// whole axis when they are not finite, when [max] is not greater than [min]
+  /// or when [interval] is not a positive finite number.
   Iterable<double> iterateThroughAxis({
     required double min,
     bool minIncluded = true,
@@ -27,6 +42,9 @@ class AxisChartHelper {
     bool maxIncluded = true,
     required double baseLine,
     required double interval,
+    bool includeMinOnZeroRange = true,
+    double? visibleMin,
+    double? visibleMax,
   }) sync* {
     final initialValue = Utils()
         .getBestInitialIntervalValue(min, max, interval, baseline: baseLine);
@@ -39,10 +57,48 @@ class AxisChartHelper {
     var index = !minIncluded && firstPositionOverlapsWithMin ? 1 : 0;
 
     final epsilon = interval / 100000;
+    if (includeMinOnZeroRange &&
+        minIncluded &&
+        !maxIncluded &&
+        interval.isFinite &&
+        firstPositionOverlapsWithMin &&
+        (max - min).abs() <= epsilon) {
+      yield min;
+      return;
+    }
     if (minIncluded && !firstPositionOverlapsWithMin) {
       // Data minimum shall be included and is not yet covered
       yield min;
     }
+
+    double? seekLimit;
+    if (visibleMin != null &&
+        visibleMax != null &&
+        visibleMin.isFinite &&
+        visibleMax.isFinite &&
+        max - min > 0 &&
+        interval.isFinite &&
+        interval > 0) {
+      final magnitude = [min, max, initialValue, visibleMin, visibleMax]
+          .map((value) => value.abs())
+          .reduce(math.max);
+      final roundingSlack = magnitude * _roundingSlackPerMagnitude;
+      final visibleStartIndex =
+          ((visibleMin - roundingSlack - initialValue) / interval)
+                  .floorToDouble() -
+              1;
+      if (visibleStartIndex.isFinite) {
+        if (visibleStartIndex > index) {
+          if (minIncluded && firstPositionOverlapsWithMin) {
+            // Index 0 is min itself, and it is skipped below
+            yield min;
+          }
+          index = visibleStartIndex.toInt();
+        }
+        seekLimit = visibleMax + roundingSlack + interval;
+      }
+    }
+
     var reachedMax = false;
     while (true) {
       final axisSeek = initialValue + index * interval;
@@ -56,6 +112,9 @@ class AxisChartHelper {
           yield max;
         }
         reachedMax = true;
+        break;
+      }
+      if (seekLimit != null && axisSeek > seekLimit) {
         break;
       }
       yield axisSeek;
