@@ -104,7 +104,8 @@ class RadarChartPainter extends BaseChartPainter<RadarChartData> {
   double getFirstTickValue(RadarChartData data) {
     final defaultCenterValue = getDefaultChartCenterValue();
     if (data.isMinValueAtCenter) {
-      return defaultCenterValue;
+      // The first tick is drawn at the center, which holds the minimum value.
+      return data.minEntry.value;
     }
 
     final dataSetMaxValue = data.maxEntry.value;

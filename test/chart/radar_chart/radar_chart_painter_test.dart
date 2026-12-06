@@ -1369,6 +1369,23 @@ void main() {
         3.3333333333333335,
       );
     });
+
+    test('starts at the minimum value when isMinValueAtCenter is true', () {
+      final dataWithMinAtCenter = RadarChartData(
+        dataSets: [
+          RadarDataSet(
+            dataEntries: [
+              const RadarEntry(value: 50),
+              const RadarEntry(value: 75),
+              const RadarEntry(value: 100),
+            ],
+          ),
+        ],
+        tickCount: 5,
+        isMinValueAtCenter: true,
+      );
+      expect(radarChartPainter.getFirstTickValue(dataWithMinAtCenter), 50);
+    });
   });
 
   group('getSpaceBetweenTicks()', () {
