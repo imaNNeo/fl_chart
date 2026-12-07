@@ -77,7 +77,11 @@ class RadarChartData extends BaseChartData with Equatable {
     RadarTouchData? radarTouchData,
     this.isMinValueAtCenter = false,
     super.borderData,
-  })  : assert(dataSets != null && dataSets.hasEqualDataEntriesLength),
+  })  : assert(
+          dataSets != null &&
+              (dataSets.isEmpty || dataSets.hasEqualDataEntriesLength),
+          'All dataSets must have the same number of entries',
+        ),
         assert(
           tickCount == null || tickCount >= 1,
           "RadarChart need's at least 1 tick",
@@ -162,11 +166,15 @@ class RadarChartData extends BaseChartData with Equatable {
   final bool isMinValueAtCenter;
 
   /// [titleCount] we use this value to determine number of [RadarChart] grid or lines.
-  int get titleCount => dataSets[0].dataEntries.length;
+  int get titleCount => dataSets.isEmpty ? 0 : dataSets[0].dataEntries.length;
 
   /// defines the maximum [RadarEntry] value in all [dataSets]
   /// we use this value to calculate the maximum value of ticks.
   RadarEntry get maxEntry {
+    if (dataSets.isEmpty || dataSets.first.dataEntries.isEmpty) {
+      return const RadarEntry(value: 0);
+    }
+
     var maximum = dataSets.first.dataEntries.first;
 
     for (final dataSet in dataSets) {
@@ -180,6 +188,10 @@ class RadarChartData extends BaseChartData with Equatable {
   /// defines the minimum [RadarEntry] value in all [dataSets]
   /// we use this value to calculate the minimum value of ticks.
   RadarEntry get minEntry {
+    if (dataSets.isEmpty || dataSets.first.dataEntries.isEmpty) {
+      return const RadarEntry(value: 0);
+    }
+
     var minimum = dataSets.first.dataEntries.first;
 
     for (final dataSet in dataSets) {

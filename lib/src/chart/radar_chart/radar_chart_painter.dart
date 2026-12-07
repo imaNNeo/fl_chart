@@ -54,11 +54,6 @@ class RadarChartPainter extends BaseChartPainter<RadarChartData> {
     PaintHolder<RadarChartData> holder,
   ) {
     super.paint(context, canvasWrapper, holder);
-    final data = holder.data;
-
-    if (data.dataSets.isEmpty) {
-      return;
-    }
 
     dataSetsPosition = calculateDataSetsPosition(canvasWrapper.size, holder);
 
@@ -354,6 +349,10 @@ class RadarChartPainter extends BaseChartPainter<RadarChartData> {
     final radius = radarRadius(size);
 
     dataSetsPosition!.asMap().forEach((index, dataSetOffset) {
+      if (dataSetOffset.entriesOffset.isEmpty) {
+        return;
+      }
+
       final graph = data.dataSets[index];
       // if fillGradient exists
       if (graph.fillGradient != null) {
