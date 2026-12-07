@@ -1,3 +1,6 @@
+## Unreleased
+* **BREAKING** Candlestick touch indicator theme lookup now uses `package:material_ui` instead of `package:flutter/material.dart`. Requires Flutter 3.47+ / Dart 3.13+.
+
 ## 1.3.2
 * **BUGFIX** (by @a1573595) Clip the range annotations of a `LineChart` with its `clipData`, #2153, #1763
 * **BUGFIX** (by @a1573595) Keep rounded pie sections with `sectionsSpace` from vanishing, #2157, #2090
