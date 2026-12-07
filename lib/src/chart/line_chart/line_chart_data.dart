@@ -39,6 +39,7 @@ class LineChartData extends AxisChartData with Equatable {
   /// [extraLinesData] property to have your extra lines.
   ///
   /// [clipData] forces the [LineChart] to draw lines inside the chart bounding box.
+  /// Touched spot indicators ([TouchedSpotIndicatorData], its line and dot) are not clipped by [clipData].
   LineChartData({
     this.lineBarsData = const [],
     this.betweenBarsData = const [],
