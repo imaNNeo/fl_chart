@@ -2022,6 +2022,19 @@ final apiRegistry = <String, ClassSpec>{
         defaultCode: '0.35',
       ),
       PropertySpec(
+        name: 'curveType',
+        type: 'LineChartCurveType',
+        kind: PropertyKind.enumeration,
+        values: LineChartCurveType.values,
+        defaultCode: 'LineChartCurveType.cubicTension',
+      ),
+      PropertySpec(
+        name: 'monotoneCurveSmoothness',
+        type: 'double',
+        kind: PropertyKind.decimal,
+        defaultCode: '0.5',
+      ),
+      PropertySpec(
         name: 'preventCurveOverShooting',
         type: 'bool',
         kind: PropertyKind.boolean,
@@ -5066,6 +5079,8 @@ Object? _readLineChartBarData(Object instance, String property) {
     'barWidth' => o.barWidth,
     'isCurved' => o.isCurved,
     'curveSmoothness' => o.curveSmoothness,
+    'curveType' => o.curveType,
+    'monotoneCurveSmoothness' => o.monotoneCurveSmoothness,
     'preventCurveOverShooting' => o.preventCurveOverShooting,
     'preventCurveOvershootingThreshold' => o.preventCurveOvershootingThreshold,
     'isStrokeCapRound' => o.isStrokeCapRound,
@@ -5104,6 +5119,12 @@ LineChartBarData _copyLineChartBarData(
       values,
       'curveSmoothness',
       o.curveSmoothness,
+    ),
+    curveType: _value<LineChartCurveType>(values, 'curveType', o.curveType),
+    monotoneCurveSmoothness: _value<double>(
+      values,
+      'monotoneCurveSmoothness',
+      o.monotoneCurveSmoothness,
     ),
     preventCurveOverShooting: _value<bool>(
       values,

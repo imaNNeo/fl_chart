@@ -193,6 +193,27 @@ enum LineChartGradientArea {
   wholeChart;
 }
 
+enum LineChartCurveType {
+  /// The default curve: a cubic Bézier through each spot whose handles follow
+  /// the line between the previous and the next spot.
+  /// It can overshoot the spots, [LineChartBarData.preventCurveOverShooting] reduces it.
+  cubicTension,
+
+  /// A curve ported from Apache ECharts that keeps every segment, in x and y,
+  /// between its two spots, so it never overshoots them.
+  /// With a [LineChartBarData.monotoneCurveSmoothness] above 0, where a spot lies
+  /// strictly between its neighbours in x or in y, the handles on both sides of it
+  /// are collinear and point the same way, so the curve has no corner there;
+  /// spots whose x only increases never get a corner.
+  /// A spot that lies between its neighbours in neither x nor y, such as both
+  /// ends of a vertical step or a peak where x turns back, gets a sharp corner.
+  /// Except where a spot is closer than 0.71 pixels to the previous one,
+  /// the spots draw the same path in either order, so the edge of a
+  /// [BetweenBarsData] fill follows the line.
+  /// Its smoothness is [LineChartBarData.monotoneCurveSmoothness].
+  monotone;
+}
+
 /// Holds data for drawing each individual line in the [LineChart]
 class LineChartBarData with Equatable {
   /// [BarChart] draws some lines and overlaps them in the chart's view,
@@ -209,8 +230,8 @@ class LineChartBarData with Equatable {
   /// [barWidth] determines the thickness of drawing line,
   ///
   /// if [isCurved] is true, in some situations if the spots changes are in high values,
-  /// an overshooting will happen, we don't have any idea to solve this at the moment,
-  /// but you can set [preventCurveOverShooting] true, and update the threshold
+  /// an overshooting will happen, set [curveType] to [LineChartCurveType.monotone]
+  /// to keep the curve between the spots, or you can set [preventCurveOverShooting] true, and update the threshold
   /// using [preventCurveOvershootingThreshold] to achieve an acceptable curve,
   /// check this [issue](https://github.com/imaNNeo/fl_chart/issues/25)
   /// to overshooting understand the problem.
@@ -242,6 +263,8 @@ class LineChartBarData with Equatable {
     this.barWidth = 2.0,
     this.isCurved = false,
     this.curveSmoothness = 0.35,
+    this.curveType = LineChartCurveType.cubicTension,
+    this.monotoneCurveSmoothness = 0.5,
     this.preventCurveOverShooting = false,
     this.preventCurveOvershootingThreshold = 10.0,
     this.isStrokeCapRound = false,
@@ -358,13 +381,38 @@ class LineChartBarData with Equatable {
   final bool isCurved;
 
   /// If [isCurved] is true, it determines smoothness of the curved edges.
+  ///
+  /// Not used if [curveType] is [LineChartCurveType.monotone], see [monotoneCurveSmoothness].
   final double curveSmoothness;
+
+  /// The algorithm of the curve, only used if [isCurved] is true.
+  ///
+  /// [LineChartCurveType.monotone] keeps every segment between its two spots in x and y,
+  /// joins the segments (with a [monotoneCurveSmoothness] above 0) without a corner at every spot that lies strictly between its neighbours in x or in y
+  /// (so spots whose x only increases never get a corner),
+  /// and draws the same path when the spots are reversed (as the second line of a [BetweenBarsData]).
+  /// It changes the shape of curves that did not overshoot too.
+  /// It ignores [preventCurveOverShooting] and [preventCurveOvershootingThreshold].
+  /// A spot that lies between its neighbours in neither x nor y, such as both ends of a vertical step
+  /// or a peak where x turns back, gets a sharp corner.
+  /// A spot closer than 0.71 pixels to the previous drawn spot is skipped,
+  /// so such data is the one exception that can draw differently when the spots are reversed.
+  final LineChartCurveType curveType;
+
+  /// If [isCurved] is true and [curveType] is [LineChartCurveType.monotone],
+  /// it determines the smoothness of the curve.
+  /// The default 0.5 matches the ECharts `smooth: true`, 0 or less draws straight lines.
+  final double monotoneCurveSmoothness;
 
   /// Prevents overshooting when drawing a curve line on linear sequence spots,
   /// check this [issue](https://github.com/imaNNeo/fl_chart/issues/25).
+  ///
+  /// Not used if [curveType] is [LineChartCurveType.monotone], which never overshoots.
   final bool preventCurveOverShooting;
 
   /// Applies threshold for [preventCurveOverShooting] algorithm.
+  ///
+  /// Not used if [curveType] is [LineChartCurveType.monotone], which never overshoots.
   final double preventCurveOvershootingThreshold;
 
   /// If true, the start and end of the line are round ([StrokeCap.round]),
@@ -421,6 +469,8 @@ class LineChartBarData with Equatable {
         belowBarData: BarAreaData.lerp(a.belowBarData, b.belowBarData, t),
         aboveBarData: BarAreaData.lerp(a.aboveBarData, b.aboveBarData, t),
         curveSmoothness: b.curveSmoothness,
+        curveType: b.curveType,
+        monotoneCurveSmoothness: b.monotoneCurveSmoothness,
         isCurved: b.isCurved,
         isStrokeCapRound: b.isStrokeCapRound,
         isStrokeJoinRound: b.isStrokeJoinRound,
@@ -459,6 +509,8 @@ class LineChartBarData with Equatable {
     double? barWidth,
     bool? isCurved,
     double? curveSmoothness,
+    LineChartCurveType? curveType,
+    double? monotoneCurveSmoothness,
     bool? preventCurveOverShooting,
     double? preventCurveOvershootingThreshold,
     bool? isStrokeCapRound,
@@ -483,6 +535,9 @@ class LineChartBarData with Equatable {
         barWidth: barWidth ?? this.barWidth,
         isCurved: isCurved ?? this.isCurved,
         curveSmoothness: curveSmoothness ?? this.curveSmoothness,
+        curveType: curveType ?? this.curveType,
+        monotoneCurveSmoothness:
+            monotoneCurveSmoothness ?? this.monotoneCurveSmoothness,
         preventCurveOverShooting:
             preventCurveOverShooting ?? this.preventCurveOverShooting,
         preventCurveOvershootingThreshold: preventCurveOvershootingThreshold ??
@@ -511,6 +566,8 @@ class LineChartBarData with Equatable {
         barWidth,
         isCurved,
         curveSmoothness,
+        curveType,
+        monotoneCurveSmoothness,
         preventCurveOverShooting,
         preventCurveOvershootingThreshold,
         isStrokeCapRound,

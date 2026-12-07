@@ -15,6 +15,48 @@ void main() {
       expect(lineChartBarData1 == lineChartBarData7, false);
       expect(lineChartBarData1 == lineChartBarData8, false);
       expect(lineChartBarData1 == lineChartBarData9, false);
+      expect(lineChartBarData1 == lineChartBarData10, false);
+      expect(lineChartBarData1 == lineChartBarData11, false);
+    });
+
+    test(
+        'LineChartBarData.lerp takes curveType and monotoneCurveSmoothness from b',
+        () {
+      final a = LineChartBarData();
+      final b = LineChartBarData(
+        curveType: LineChartCurveType.monotone,
+        monotoneCurveSmoothness: 0.9,
+      );
+      for (final t in [0.0, 0.5, 1.0]) {
+        final lerped = LineChartBarData.lerp(a, b, t);
+        expect(lerped.curveType, LineChartCurveType.monotone);
+        expect(lerped.monotoneCurveSmoothness, 0.9);
+      }
+    });
+
+    test(
+        'LineChartBarData.copyWith keeps or replaces curveType and monotoneCurveSmoothness',
+        () {
+      final bar = LineChartBarData(
+        curveType: LineChartCurveType.monotone,
+        monotoneCurveSmoothness: 0.9,
+      );
+      expect(bar.copyWith().curveType, LineChartCurveType.monotone);
+      expect(bar.copyWith().monotoneCurveSmoothness, 0.9);
+      expect(
+        bar.copyWith(curveType: LineChartCurveType.cubicTension).curveType,
+        LineChartCurveType.cubicTension,
+      );
+      expect(
+        bar.copyWith(monotoneCurveSmoothness: 0.2).monotoneCurveSmoothness,
+        0.2,
+      );
+    });
+
+    test('LineChartBarData curve defaults', () {
+      final bar = LineChartBarData();
+      expect(bar.curveType, LineChartCurveType.cubicTension);
+      expect(bar.monotoneCurveSmoothness, 0.5);
     });
 
     test('LineChartBarData late init values test', () {

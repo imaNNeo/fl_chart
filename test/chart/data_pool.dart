@@ -1798,6 +1798,58 @@ final LineChartBarData lineChartBarData9 = LineChartBarData(
   preventCurveOvershootingThreshold: 1.2,
   showingIndicators: [0, 1],
 );
+final LineChartBarData lineChartBarData10 = LineChartBarData(
+  dashArray: [0, 1],
+  gradient: const LinearGradient(
+    colors: [Colors.red, Colors.green],
+    stops: [0, 1],
+    begin: Alignment.center,
+    end: Alignment.bottomRight,
+  ),
+  spots: [
+    flSpot1,
+    flSpot2,
+  ],
+  shadow: shadow1,
+  aboveBarData: barAreaData1,
+  belowBarData: barAreaData2,
+  barWidth: 12,
+  curveSmoothness: 12,
+  curveType: LineChartCurveType.monotone,
+  dotData: flDotData1,
+  isStrokeCapRound: true,
+  preventCurveOvershootingThreshold: 1.2,
+  showingIndicators: [0, 1],
+  errorIndicatorData: const FlErrorIndicatorData(
+    show: false,
+  ),
+);
+final LineChartBarData lineChartBarData11 = LineChartBarData(
+  dashArray: [0, 1],
+  gradient: const LinearGradient(
+    colors: [Colors.red, Colors.green],
+    stops: [0, 1],
+    begin: Alignment.center,
+    end: Alignment.bottomRight,
+  ),
+  spots: [
+    flSpot1,
+    flSpot2,
+  ],
+  shadow: shadow1,
+  aboveBarData: barAreaData1,
+  belowBarData: barAreaData2,
+  barWidth: 12,
+  curveSmoothness: 12,
+  monotoneCurveSmoothness: 0.9,
+  dotData: flDotData1,
+  isStrokeCapRound: true,
+  preventCurveOvershootingThreshold: 1.2,
+  showingIndicators: [0, 1],
+  errorIndicatorData: const FlErrorIndicatorData(
+    show: false,
+  ),
+);
 
 final LineChartData lineChartData1 = LineChartData(
   borderData: borderData1,
