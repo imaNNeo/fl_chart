@@ -2,8 +2,11 @@ import 'package:fl_chart/src/chart/base/axis_chart/axis_chart_data.dart';
 import 'package:fl_chart/src/chart/base/axis_chart/scale_axis.dart';
 import 'package:fl_chart/src/chart/base/axis_chart/side_titles/side_titles_widget.dart';
 import 'package:fl_chart/src/chart/base/axis_chart/transformation_config.dart';
+import 'package:fl_chart/src/chart/base/base_chart/fl_touch_event.dart';
+import 'package:fl_chart/src/chart/base/base_chart/render_base_chart.dart';
 import 'package:fl_chart/src/chart/base/custom_interactive_viewer.dart';
 import 'package:fl_chart/src/extensions/fl_titles_data_extension.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 
 /// A builder to build a chart.
@@ -132,6 +135,85 @@ class _AxisChartScaffoldWidgetState extends State<AxisChartScaffoldWidget> {
     setState(() {});
   }
 
+  ({Offset global, Offset local, PointerDeviceKind? kind})? _forwardedPan;
+
+  RenderBaseChart? get _chart {
+    final chart = _chartKey.currentContext?.findRenderObject();
+    return chart is RenderBaseChart ? chart : null;
+  }
+
+  void _forwardPanEvent(FlTouchEvent event) =>
+      _chart?.notifyForwardedPanEvent(event);
+
+  void _onGestureStart(ScaleStartDetails details) {
+    if (details.kind != PointerDeviceKind.touch &&
+        details.kind != PointerDeviceKind.mouse) {
+      _forwardedPan = null;
+      return;
+    }
+    _forwardedPan = (
+      global: details.focalPoint,
+      local: details.localFocalPoint,
+      kind: details.kind,
+    );
+    _forwardPanEvent(
+      FlPanStartEvent(
+        DragStartDetails(
+          globalPosition: details.focalPoint,
+          localPosition: details.localFocalPoint,
+          sourceTimeStamp: details.sourceTimeStamp,
+          kind: details.kind,
+        ),
+      ),
+    );
+  }
+
+  void _onGestureUpdate(ScaleUpdateDetails details) {
+    final forwardedPan = _forwardedPan;
+    if (forwardedPan == null) {
+      return;
+    }
+    _forwardedPan = (
+      global: details.focalPoint,
+      local: details.localFocalPoint,
+      kind: forwardedPan.kind,
+    );
+    _forwardPanEvent(
+      FlPanUpdateEvent(
+        DragUpdateDetails(
+          globalPosition: details.focalPoint,
+          localPosition: details.localFocalPoint,
+          delta: details.focalPointDelta,
+          sourceTimeStamp: details.sourceTimeStamp,
+          kind: forwardedPan.kind,
+        ),
+      ),
+    );
+  }
+
+  void _onGestureEnd(ScaleEndDetails details) {
+    final forwardedPan = _forwardedPan;
+    if (forwardedPan == null) {
+      return;
+    }
+    _forwardedPan = null;
+    final chart = _chart;
+    if (chart == null) {
+      return;
+    }
+    final velocity = chart.globalToLocal(details.velocity.pixelsPerSecond) -
+        chart.globalToLocal(Offset.zero);
+    chart.notifyForwardedPanEvent(
+      FlPanEndEvent(
+        DragEndDetails(
+          globalPosition: forwardedPan.global,
+          localPosition: forwardedPan.local,
+          velocity: Velocity(pixelsPerSecond: velocity),
+        ),
+      ),
+    );
+  }
+
   // Applies the inverse transformation to the chart to get the zoomed
   // bounding box.
   //
@@ -240,6 +322,9 @@ class _AxisChartScaffoldWidgetState extends State<AxisChartScaffoldWidget> {
           minScale: _transformationConfig.minScale,
           panEnabled: _transformationConfig.panEnabled,
           scaleEnabled: _transformationConfig.scaleEnabled,
+          onGestureStart: _onGestureStart,
+          onGestureUpdate: _onGestureUpdate,
+          onGestureEnd: _onGestureEnd,
           child: SizedBox(
             width: rect.width,
             height: rect.height,

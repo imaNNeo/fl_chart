@@ -3,6 +3,7 @@ import 'package:fl_chart/src/chart/base/axis_chart/scale_axis.dart';
 import 'package:fl_chart/src/chart/base/axis_chart/transformation_config.dart';
 import 'package:fl_chart/src/chart/base/base_chart/base_chart_data.dart';
 import 'package:fl_chart/src/chart/base/base_chart/fl_touch_event.dart';
+import 'package:fl_chart/src/chart/base/base_chart/render_base_chart.dart';
 import 'package:fl_chart/src/chart/line_chart/line_chart_data.dart';
 import 'package:fl_chart/src/chart/line_chart/line_chart_helper.dart';
 import 'package:fl_chart/src/chart/line_chart/line_chart_renderer.dart';
@@ -130,6 +131,10 @@ class _LineChartState extends AnimatedWidgetBaseState<LineChart> {
       return;
     }
     _providedTouchCallback?.call(event, touchResponse);
+
+    if (isForwardedPanEvent(event)) {
+      return;
+    }
 
     if (!event.isInterestedForInteractions ||
         touchResponse?.lineBarSpots == null ||
