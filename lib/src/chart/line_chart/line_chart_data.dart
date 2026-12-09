@@ -956,6 +956,10 @@ class LineTouchData extends FlTouchData<LineTouchResponse> with Equatable {
 
   /// Retrieves a list of [TouchedSpotIndicatorData] for the touched spots
   /// of a line, to show an indicator on each of them.
+  ///
+  /// For an untransformed horizontal [LinearGradient], the default indicator
+  /// uses the line's color at the touched spot for both the line and the dot
+  /// where the gradient paints a color.
   final GetTouchedSpotIndicator getTouchedSpotIndicator;
 
   /// Distance threshold to handle the touch event.
@@ -1145,6 +1149,9 @@ class LineTouchTooltipData with Equatable {
 
   /// Retrieves a [LineTooltipItem] for each touched spot, to show as a row
   /// inside the tooltip.
+  ///
+  /// To set a row's text color, provide a [LineTooltipItem.textStyle] with
+  /// the desired `TextStyle.color`.
   final GetLineTooltipItems getTooltipItems;
 
   /// Forces the tooltip to shift horizontally inside the chart, if overflow happens.

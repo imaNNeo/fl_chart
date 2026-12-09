@@ -21,6 +21,132 @@ import 'line_chart_painter_test.mocks.dart';
 @GenerateNiceMocks([MockSpec<LinearGradient>()])
 void main() {
   group('paint()', () {
+    const gradientCases = <(LineChartGradientArea, TileMode, List<double>)>[
+      (LineChartGradientArea.rectAroundTheLine, TileMode.clamp, [0, 0.4, 1]),
+      (LineChartGradientArea.wholeChart, TileMode.clamp, [0, 0.4, 1]),
+      (LineChartGradientArea.rectAroundTheLine, TileMode.repeated, [0, 0.4, 1]),
+      (LineChartGradientArea.rectAroundTheLine, TileMode.mirror, [0, 0.4, 1]),
+      (
+        LineChartGradientArea.rectAroundTheLine,
+        TileMode.clamp,
+        [0, 0.5, 0.5, 1]
+      ),
+      (
+        LineChartGradientArea.rectAroundTheLine,
+        TileMode.clamp,
+        [0, 0.6, 0.4, 1]
+      ),
+    ];
+    for (final (gradientArea, tileMode, stops) in gradientCases) {
+      test(
+        'default touch indicators match the stroke for '
+        '$gradientArea $tileMode with stops $stops',
+        () async {
+          const viewSize = Size(100, 100);
+          final barData = LineChartBarData(
+            spots: const [
+              FlSpot(10.5, 69.5),
+              FlSpot(30.5, 69.5),
+              FlSpot(50.5, 69.5),
+              FlSpot(90.5, 69.5),
+            ],
+            gradient: LinearGradient(
+              begin: tileMode == TileMode.clamp
+                  ? Alignment.centerRight
+                  : const Alignment(0.2, 0),
+              end: tileMode == TileMode.clamp
+                  ? Alignment.centerLeft
+                  : const Alignment(-0.2, 0),
+              colors: [
+                Colors.red,
+                Colors.green,
+                Colors.blue,
+                if (stops.length == 4) Colors.yellow,
+              ],
+              stops: stops,
+              tileMode: tileMode,
+            ),
+            gradientArea: gradientArea,
+          );
+
+          Future<List<int>> paintSamples(
+            List<int> indicators,
+            int y, {
+            bool showDots = false,
+            GetTouchedSpotIndicator getTouchedSpotIndicator =
+                defaultTouchedIndicators,
+          }) async {
+            final data = LineChartData(
+              minX: 0,
+              maxX: 100,
+              minY: 0,
+              maxY: 100,
+              lineBarsData: [
+                barData.copyWith(
+                  showingIndicators: indicators,
+                  dotData: FlDotData(
+                    show: showDots,
+                    checkToShowDot: (_, __) => false,
+                  ),
+                ),
+              ],
+              gridData: const FlGridData(show: false),
+              titlesData: const FlTitlesData(show: false),
+              borderData: FlBorderData(show: false),
+              lineTouchData: LineTouchData(
+                getTouchedSpotIndicator: getTouchedSpotIndicator,
+              ),
+            );
+            final recorder = PictureRecorder();
+            LineChartPainter().paint(
+              MockBuildContext(),
+              CanvasWrapper(Canvas(recorder), viewSize),
+              PaintHolder<LineChartData>(data, data, TextScaler.noScaling),
+            );
+            final picture = recorder.endRecording();
+            final image = picture.toImageSync(100, 100);
+            final bytes = (await image.toByteData())!;
+            image.dispose();
+            picture.dispose();
+            return [
+              for (final x in [30, 50])
+                for (var channel = 0; channel < 4; channel++)
+                  bytes.getUint8((y * 100 + x) * 4 + channel),
+            ];
+          }
+
+          final stroke = await paintSamples([], 30);
+          final indicatorLine = await paintSamples([1, 2], 70);
+          final touchedDot = await paintSamples([1, 2], 24, showDots: true);
+
+          expect(stroke.take(4), isNot(equals(stroke.skip(4))));
+          final expectedColor = orderedEquals(stroke.map((c) => closeTo(c, 1)));
+          expect(indicatorLine, expectedColor);
+          expect(touchedDot, expectedColor);
+
+          final customLine = await paintSamples(
+            [1, 2],
+            70,
+            getTouchedSpotIndicator: (bar, indexes) => [
+              for (final indicator in defaultTouchedIndicators(bar, indexes))
+                TouchedSpotIndicatorData(
+                  indicator.indicatorBelowLine.copyWith(color: Colors.purple),
+                  FlDotData(
+                    getDotPainter: (spot, percentage, bar, index) {
+                      final expectedPercentage = index == 1 ? 38.125 : 63.125;
+                      expect(percentage, closeTo(expectedPercentage, 1e-9));
+                      return indicator.touchedSpotDotData
+                          .getDotPainter(spot, percentage, bar, index);
+                    },
+                  ),
+                ),
+            ],
+          );
+          expect(customLine, [156, 39, 176, 255, 156, 39, 176, 255]);
+        },
+      );
+    }
+
     test('extra lines on top are drawn once, not once per line', () {
       const viewSize = Size(400, 400);
       LineChartBarData bar(double offset) => LineChartBarData(

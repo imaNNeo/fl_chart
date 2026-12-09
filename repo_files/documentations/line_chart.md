@@ -133,7 +133,7 @@ When you change the chart's state, it animates to the new state internally (usin
 |mouseCursorResolver|`MouseCursor Function(FlTouchEvent, LineTouchResponse?)?`|`null`|Using `mouseCursorResolver` you can change the mouse cursor based on the provided [`FlTouchEvent`](base_chart.md#fltouchevent) and [`BaseTouchResponse`](https://pub.dev/documentation/fl_chart/latest/fl_chart/BaseTouchResponse-class.html)|
 |longPressDuration|`Duration?`|`null`|This property that allows to customize the duration of the longPress gesture. If null, it uses [kLongPressTimeout](https://api.flutter.dev/flutter/gestures/kLongPressTimeout-constant.html) (500 milliseconds).|
 |touchTooltipData|`LineTouchTooltipData`|`const LineTouchTooltipData()`|Determines how the tooltip looks on top of the touched spots, see [`LineTouchTooltipData`](#linetouchtooltipdata).|
-|getTouchedSpotIndicator|`List<TouchedSpotIndicatorData?> Function(LineChartBarData, List<int>)`|`defaultTouchedIndicators`|Retrieves a list of [`TouchedSpotIndicatorData`](#touchedspotindicatordata) for the touched spots of a line, to show an indicator on each of them.|
+|getTouchedSpotIndicator|`List<TouchedSpotIndicatorData?> Function(LineChartBarData, List<int>)`|`defaultTouchedIndicators`|Retrieves a list of [`TouchedSpotIndicatorData`](#touchedspotindicatordata) for the touched spots of a line, to show an indicator on each of them.<br><br>For an untransformed horizontal [`LinearGradient`](https://api.flutter.dev/flutter/painting/LinearGradient-class.html), the default indicator uses the line's color at the touched spot for both the line and the dot where the gradient paints a color.|
 |touchSpotThreshold|`double`|`10`|Distance threshold to handle the touch event.|
 |distanceCalculator|`double Function(Offset, Offset)`|`_xDistance`|Calculates the distance between a touch point and a spot, to find the closest spots to the touch. By default, only the horizontal distance is used.|
 |handleBuiltInTouches|`bool`|`true`|If true, the chart handles touches by itself: it shows a tooltip bubble and an indicator on the touched spots.|
@@ -152,7 +152,7 @@ When you change the chart's state, it animates to the new state internally (usin
 |tooltipHorizontalAlignment|`FLHorizontalAlignment`|`FLHorizontalAlignment.center`|Controls showing tooltip on left side, right side or center aligned with spot.|
 |tooltipHorizontalOffset|`double`|`0`|Applies horizontal offset for showing tooltip.|
 |maxContentWidth|`double`|`120`|Maximum width of the tooltip's content, a text row which is wider than this breaks into a new line.|
-|getTooltipItems|`List<LineTooltipItem?> Function(List<LineBarSpot>)`|`defaultLineTooltipItem`|Retrieves a [`LineTooltipItem`](#linetooltipitem) for each touched spot, to show as a row inside the tooltip.|
+|getTooltipItems|`List<LineTooltipItem?> Function(List<LineBarSpot>)`|`defaultLineTooltipItem`|Retrieves a [`LineTooltipItem`](#linetooltipitem) for each touched spot, to show as a row inside the tooltip.<br><br>To set a row's text color, provide a [`LineTooltipItem.textStyle`](#linetooltipitem) with the desired `TextStyle.color`.|
 |getTooltipColor|`Color Function(LineBarSpot)`|`defaultLineTooltipColor`|Retrieves the background color of the tooltip for each touched spot.|
 |fitInsideHorizontally|`bool`|`false`|Forces the tooltip to shift horizontally inside the chart, if overflow happens.|
 |fitInsideVertically|`bool`|`false`|Forces the tooltip to shift vertically inside the chart, if overflow happens.|
