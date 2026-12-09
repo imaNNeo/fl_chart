@@ -2332,7 +2332,7 @@
         "name": "getTouchedSpotIndicator",
         "type": "List<TouchedSpotIndicatorData?> Function(LineChartBarData, List<int>)",
         "defaultValue": "defaultTouchedIndicators",
-        "description": "Retrieves a list of [`TouchedSpotIndicatorData`](#touchedspotindicatordata) for the touched spots\nof a line, to show an indicator on each of them."
+        "description": "Retrieves a list of [`TouchedSpotIndicatorData`](#touchedspotindicatordata) for the touched spots\nof a line, to show an indicator on each of them.\n\nFor an untransformed horizontal [`LinearGradient`](https://api.flutter.dev/flutter/painting/LinearGradient-class.html), the default indicator\nuses the line's color at the touched spot for both the line and the dot\nwhere the gradient paints a color."
       },
       {
         "name": "touchSpotThreshold",
@@ -2431,7 +2431,7 @@
         "name": "getTooltipItems",
         "type": "List<LineTooltipItem?> Function(List<LineBarSpot>)",
         "defaultValue": "defaultLineTooltipItem",
-        "description": "Retrieves a [`LineTooltipItem`](#linetooltipitem) for each touched spot, to show as a row\ninside the tooltip."
+        "description": "Retrieves a [`LineTooltipItem`](#linetooltipitem) for each touched spot, to show as a row\ninside the tooltip.\n\nTo set a row's text color, provide a [`LineTooltipItem.textStyle`](#linetooltipitem) with\nthe desired `TextStyle.color`."
       },
       {
         "name": "getTooltipColor",

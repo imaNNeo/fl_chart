@@ -4,6 +4,8 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:fl_chart/src/chart/base/axis_chart/axis_chart_extensions.dart';
 import 'package:fl_chart/src/chart/base/axis_chart/axis_chart_painter.dart';
 import 'package:fl_chart/src/chart/base/base_chart/base_chart_painter.dart';
+import 'package:fl_chart/src/extensions/color_extension.dart';
+import 'package:fl_chart/src/extensions/gradient_extension.dart';
 import 'package:fl_chart/src/extensions/paint_extension.dart';
 import 'package:fl_chart/src/extensions/path_extension.dart';
 import 'package:fl_chart/src/extensions/text_align_extension.dart';
@@ -468,8 +470,6 @@ class LineChartPainter extends AxisChartPainter<LineChartData> {
 
     for (final info in lineIndexDrawingInfo) {
       final barData = info.line;
-      final barXDelta = getBarLineXLength(barData, viewSize, holder);
-
       final data = holder.data;
 
       final index = info.spotIndex;
@@ -480,6 +480,10 @@ class LineChartPainter extends AxisChartPainter<LineChartData> {
         getPixelX(spot.x, viewSize, holder),
         getPixelY(spot.y, viewSize, holder),
       );
+      final gradientColor = data.lineTouchData.getTouchedSpotIndicator ==
+              defaultTouchedIndicators
+          ? _getTouchGradientColor(barData, touchedSpot.dx, viewSize, holder)
+          : null;
 
       /// For drawing the dot
       final showingDots = indicatorData.touchedSpotDotData.show;
@@ -487,9 +491,19 @@ class LineChartPainter extends AxisChartPainter<LineChartData> {
       late FlDotPainter dotPainter;
 
       if (showingDots) {
-        final xPercentInLine = (touchedSpot.dx / barXDelta) * 100;
+        final xPercentInLine =
+            (touchedSpot.dx / getBarLineXLength(barData, viewSize, holder)) *
+                100;
         dotPainter = indicatorData.touchedSpotDotData
             .getDotPainter(spot, xPercentInLine, barData, index);
+        if (gradientColor != null && dotPainter is FlDotCirclePainter) {
+          dotPainter = FlDotCirclePainter(
+            color: gradientColor,
+            radius: dotPainter.radius,
+            strokeColor: gradientColor.darken(),
+            strokeWidth: dotPainter.strokeWidth,
+          );
+        }
         dotHeight = dotPainter.getSize(spot).height;
       }
 
@@ -521,7 +535,7 @@ class LineChartPainter extends AxisChartPainter<LineChartData> {
       final indicatorLine = indicatorData.indicatorBelowLine;
       _touchLinePaint
         ..setColorOrGradientForLine(
-          indicatorLine.color,
+          gradientColor ?? indicatorLine.color,
           indicatorLine.gradient,
           from: lineStart,
           to: lineEnd,
@@ -1065,19 +1079,11 @@ class LineChartPainter extends AxisChartPainter<LineChartData> {
       ..strokeJoin =
           barData.isStrokeJoinRound ? StrokeJoin.round : StrokeJoin.miter;
 
-    final rectAroundTheLine = Rect.fromLTRB(
-      getPixelX(barData.mostLeftSpot.x, viewSize, holder),
-      getPixelY(barData.mostTopSpot.y, viewSize, holder),
-      getPixelX(barData.mostRightSpot.x, viewSize, holder),
-      getPixelY(barData.mostBottomSpot.y, viewSize, holder),
-    );
     _barPaint
       ..setColorOrGradient(
         barData.color,
         barData.gradient,
-        barData.gradientArea == LineChartGradientArea.wholeChart
-            ? Offset.zero & viewSize
-            : rectAroundTheLine,
+        _getBarGradientRect(barData, viewSize, holder),
       )
       ..maskFilter = null
       ..strokeWidth = barData.barWidth
@@ -1085,6 +1091,69 @@ class LineChartPainter extends AxisChartPainter<LineChartData> {
 
     barPath = barPath.toDashedPath(barData.dashArray);
     canvasWrapper.drawPath(barPath, _barPaint);
+  }
+
+  Rect _getBarGradientRect(
+    LineChartBarData barData,
+    Size viewSize,
+    PaintHolder<LineChartData> holder,
+  ) =>
+      barData.gradientArea == LineChartGradientArea.wholeChart
+          ? Offset.zero & viewSize
+          : Rect.fromLTRB(
+              getPixelX(barData.mostLeftSpot.x, viewSize, holder),
+              getPixelY(barData.mostTopSpot.y, viewSize, holder),
+              getPixelX(barData.mostRightSpot.x, viewSize, holder),
+              getPixelY(barData.mostBottomSpot.y, viewSize, holder),
+            );
+
+  Color? _getTouchGradientColor(
+    LineChartBarData barData,
+    double spotX,
+    Size viewSize,
+    PaintHolder<LineChartData> holder,
+  ) {
+    final gradient = barData.gradient;
+    if (gradient is! LinearGradient || gradient.transform != null) {
+      return null;
+    }
+
+    final rect = _getBarGradientRect(barData, viewSize, holder);
+    final start = gradient.begin.resolve(null).withinRect(rect);
+    final end = gradient.end.resolve(null).withinRect(rect);
+    final fraction = (spotX - start.dx) / (end.dx - start.dx);
+    if (start.dy != end.dy || !fraction.isFinite) {
+      return null;
+    }
+    // Keep the touch affordance where a decal gradient has no stroke color.
+    if (gradient.tileMode == TileMode.decal && (fraction < 0 || fraction > 1)) {
+      return null;
+    }
+    final position = switch (gradient.tileMode) {
+      TileMode.repeated => fraction % 1,
+      TileMode.mirror => 1 - (1 - (fraction % 2)).abs(),
+      TileMode.clamp || TileMode.decal => fraction,
+    };
+    final stops = gradient.getSafeColorStops();
+    final colors = gradient.colors;
+    var previousStop = stops.first;
+    if (position < previousStop) {
+      return colors.first;
+    }
+    for (var i = 1; i < stops.length; i++) {
+      // Flutter pins descending stops to the previous stop. At a hard edge
+      // the shader uses the color after the discontinuity.
+      final stop = max(previousStop, stops[i]);
+      if (position < stop) {
+        return Color.lerp(
+          colors[i - 1],
+          colors[i],
+          (position - previousStop) / (stop - previousStop),
+        );
+      }
+      previousStop = stop;
+    }
+    return colors.last;
   }
 
   @visibleForTesting
