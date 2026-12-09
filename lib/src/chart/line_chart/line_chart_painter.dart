@@ -4,6 +4,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:fl_chart/src/chart/base/axis_chart/axis_chart_extensions.dart';
 import 'package:fl_chart/src/chart/base/axis_chart/axis_chart_painter.dart';
 import 'package:fl_chart/src/chart/base/base_chart/base_chart_painter.dart';
+import 'package:fl_chart/src/extensions/fl_titles_data_extension.dart';
 import 'package:fl_chart/src/extensions/paint_extension.dart';
 import 'package:fl_chart/src/extensions/path_extension.dart';
 import 'package:fl_chart/src/extensions/text_align_extension.dart';
@@ -66,26 +67,15 @@ class LineChartPainter extends AxisChartPainter<LineChartData> {
     PaintHolder<LineChartData> holder,
   ) {
     final data = holder.data;
+    final clipsUnscaledChart =
+        data.clipData.any && holder.chartVirtualRect == null;
     if (holder.chartVirtualRect != null) {
       canvasWrapper
         ..save()
         ..clipRect(Offset.zero & canvasWrapper.size);
     }
-    if (data.clipData.any && holder.chartVirtualRect == null) {
-      // A clip needs no offscreen layer, save() is enough. The first clip
-      // keeps the area the layer bounds used to limit drawing to.
-      canvasWrapper
-        ..save()
-        ..clipRect(
-          Rect.fromLTWH(
-            0,
-            -40,
-            canvasWrapper.size.width + 40,
-            canvasWrapper.size.height + 40,
-          ),
-        );
-
-      clipToBorder(canvasWrapper, holder);
+    if (clipsUnscaledChart) {
+      _clipUnscaledChart(canvasWrapper, holder);
     }
     super.paint(context, canvasWrapper, holder);
     if (data.lineBarsData.isEmpty) {
@@ -153,6 +143,20 @@ class LineChartPainter extends AxisChartPainter<LineChartData> {
       canvasWrapper.restore();
     }
 
+    final bottomExtension =
+        clipsUnscaledChart ? bottomTitleExtension(holder) : 0.0;
+    if (bottomExtension > 0) {
+      // The plot clip also bounds the old layer at the bottom. Repaint only
+      // the opted-in strokes in the title area with the same side clipping.
+      _clipUnscaledChart(
+        canvasWrapper,
+        holder,
+        bottomExtension: bottomExtension,
+      );
+      drawVerticalLineExtensions(canvasWrapper, holder, bottomExtension);
+      canvasWrapper.restore();
+    }
+
     // Draw error indicators
     for (var i = 0; i < data.lineBarsData.length; i++) {
       final barData = data.lineBarsData[i];
@@ -194,6 +198,43 @@ class LineChartPainter extends AxisChartPainter<LineChartData> {
         holder,
       );
     }
+  }
+
+  @override
+  double bottomTitleExtension(PaintHolder<LineChartData> holder) {
+    final data = holder.data;
+    if (data.clipData.bottom ||
+        !data.extraLinesData.verticalLines.any(
+          (line) => line.extendToBottomTitles,
+        )) {
+      return 0;
+    }
+
+    // The scaffold lays out the plot against the target data during animation.
+    final target = holder.targetData;
+    final bottomPadding = target.titlesData.allSidesPadding.bottom;
+    final border = target.borderData;
+    return bottomPadding > 0 && border.isVisible()
+        ? bottomPadding + border.border.bottom.strokeInset
+        : bottomPadding;
+  }
+
+  void _clipUnscaledChart(
+    CanvasWrapper canvasWrapper,
+    PaintHolder<LineChartData> holder, {
+    double bottomExtension = 0,
+  }) {
+    canvasWrapper
+      ..save()
+      ..clipRect(
+        Rect.fromLTRB(
+          0,
+          bottomExtension > 0 ? canvasWrapper.size.height : -40,
+          canvasWrapper.size.width + 40,
+          canvasWrapper.size.height + bottomExtension,
+        ),
+      );
+    clipToBorder(canvasWrapper, holder);
   }
 
   @visibleForTesting

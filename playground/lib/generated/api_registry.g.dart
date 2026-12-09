@@ -3574,6 +3574,12 @@ final apiRegistry = <String, ClassSpec>{
         values: StrokeCap.values,
         defaultCode: 'StrokeCap.butt',
       ),
+      PropertySpec(
+        name: 'extendToBottomTitles',
+        type: 'bool',
+        kind: PropertyKind.boolean,
+        defaultCode: 'false',
+      ),
     ],
     read: _readVerticalLine,
     copy: _copyVerticalLine,
@@ -6248,6 +6254,7 @@ Object? _readVerticalLine(Object instance, String property) {
     'image' => o.image,
     'sizedPicture' => o.sizedPicture,
     'strokeCap' => o.strokeCap,
+    'extendToBottomTitles' => o.extendToBottomTitles,
     _ => throw ArgumentError.value(property, 'property'),
   };
 }
@@ -6264,6 +6271,11 @@ VerticalLine _copyVerticalLine(Object instance, Map<String, Object?> values) {
     image: _value<ui.Image?>(values, 'image', o.image),
     sizedPicture: _value<SizedPicture?>(values, 'sizedPicture', o.sizedPicture),
     strokeCap: _value<ui.StrokeCap>(values, 'strokeCap', o.strokeCap),
+    extendToBottomTitles: _value<bool>(
+      values,
+      'extendToBottomTitles',
+      o.extendToBottomTitles,
+    ),
   );
 }
 

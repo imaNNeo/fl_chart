@@ -895,6 +895,106 @@ void main() {
       });
     });
 
+    group('vertical extra lines in the bottom title area', () {
+      for (final clipData in [
+        const FlClipData.none(),
+        const FlClipData.horizontal(),
+        const FlClipData.vertical(),
+      ]) {
+        testWidgets(
+          'only enabled strokes extend when bottom clipping is off '
+          '(horizontal: ${clipData.left}, bottom: ${clipData.bottom})',
+          (tester) async {
+            final key = GlobalKey();
+            const lineColor = Color(0xFFFF00FF);
+
+            await tester.pumpWidget(
+              MaterialApp(
+                home: Center(
+                  child: RepaintBoundary(
+                    key: key,
+                    child: Container(
+                      color: Colors.white,
+                      width: 240,
+                      height: 240,
+                      padding: const EdgeInsets.all(20),
+                      child: LineChart(
+                        LineChartData(
+                          minX: 0,
+                          maxX: 10,
+                          minY: 0,
+                          maxY: 10,
+                          clipData: clipData,
+                          gridData: const FlGridData(show: false),
+                          borderData: FlBorderData(
+                            border: const Border(bottom: BorderSide(width: 2)),
+                          ),
+                          titlesData: const FlTitlesData(
+                            leftTitles: AxisTitles(),
+                            topTitles: AxisTitles(),
+                            rightTitles: AxisTitles(),
+                            bottomTitles: AxisTitles(
+                              sideTitles: SideTitles(
+                                showTitles: true,
+                                reservedSize: 60,
+                              ),
+                            ),
+                          ),
+                          extraLinesData: ExtraLinesData(
+                            verticalLines: [
+                              VerticalLine(
+                                x: 4,
+                                color: lineColor,
+                                strokeWidth: 6,
+                                strokeCap: StrokeCap.round,
+                                extendToBottomTitles: true,
+                              ),
+                              VerticalLine(
+                                x: 6,
+                                color: lineColor,
+                                strokeWidth: 6,
+                              ),
+                            ],
+                          ),
+                          lineBarsData: [
+                            LineChartBarData(
+                              spots: const [FlSpot.zero, FlSpot(10, 10)],
+                              show: false,
+                            ),
+                          ],
+                        ),
+                        duration: Duration.zero,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+
+            await tester.runAsync(() async {
+              final boundary = key.currentContext!.findRenderObject()!
+                  as RenderRepaintBoundary;
+              final image = await boundary.toImage();
+              try {
+                final pixels = (await image.toByteData())!;
+                bool isLine(int x, int y) =>
+                    pixels.getUint32((y * image.width + x) * 4) == 0xFF00FFFF;
+
+                expect(isLine(100, 100), isTrue);
+                expect(isLine(140, 100), isTrue);
+                expect(isLine(100, 159), !clipData.bottom);
+                expect(isLine(100, 219), !clipData.bottom);
+                expect(isLine(140, 180), isFalse);
+                expect(isLine(100, 221), isFalse);
+              } finally {
+                image.dispose();
+              }
+            });
+          },
+        );
+      }
+    });
+
     group('range annotations with clipData', () {
       // The chart takes (50..250) of a 300x300 white box; counts the amber
       // pixels strictly above the chart rect.

@@ -203,6 +203,7 @@ Base class for all supported touch/pointer events.
 |image|`Image?`|`null`|Use it for any kind of image, to draw it in bottom side of the chart.|
 |sizedPicture|`SizedPicture?`|`null`|Use it for vector images, to draw it in bottom side of the chart.|
 |strokeCap|`StrokeCap`|`StrokeCap.butt`|if not drawing dash line, then this is the StrokeCap for the line. i.e. if the two ends of the line is round or butt or square.|
+|extendToBottomTitles|`bool`|`false`|Whether to extend the stroke through the chart border to the bottom of the space reserved for bottom axis titles. Has no effect if there is no such space or if [`FlClipData.bottom`](https://pub.dev/documentation/fl_chart/latest/fl_chart/FlClipData-class.html) is enabled.|
 <!-- /api -->
 
 ### SizedPicture

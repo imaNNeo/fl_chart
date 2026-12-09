@@ -118,6 +118,19 @@ void main() {
       expect(horizontalLineLabel1 == horizontalLineLabel7, false);
     });
 
+    test('VerticalLine preserves bottom title extension in copy and lerp', () {
+      final line = VerticalLine(x: 1);
+      final extended = line.copyVerticalLineWith(extendToBottomTitles: true);
+
+      expect(line.extendToBottomTitles, isFalse);
+      expect(extended, isNot(line));
+      expect(extended.copyVerticalLineWith(x: 2).extendToBottomTitles, isTrue);
+      expect(
+        VerticalLine.lerp(line, extended, 0.5).extendToBottomTitles,
+        isTrue,
+      );
+    });
+
     test('VerticalLineLabel equality test', () {
       expect(verticalLineLabel1 == verticalLineLabel1Clone, true);
       expect(verticalLineLabel1 == verticalLineLabel2, false);
