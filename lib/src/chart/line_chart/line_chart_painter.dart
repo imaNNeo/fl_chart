@@ -90,7 +90,7 @@ class LineChartPainter extends AxisChartPainter<LineChartData> {
     }
 
     if (!data.extraLinesData.extraLinesOnTop) {
-      super.drawExtraLines(context, canvasWrapper, holder);
+      _drawExtraLinesInPlot(context, canvasWrapper, holder, clipsUnscaledChart);
     }
 
     final lineIndexDrawingInfo = <LineIndexDrawingInfo>[];
@@ -134,26 +134,12 @@ class LineChartPainter extends AxisChartPainter<LineChartData> {
 
     // Once, above all the lines (it used to be drawn again after each line).
     if (data.extraLinesData.extraLinesOnTop) {
-      super.drawExtraLines(context, canvasWrapper, holder);
+      _drawExtraLinesInPlot(context, canvasWrapper, holder, clipsUnscaledChart);
     }
 
     drawTouchedSpotsIndicator(canvasWrapper, lineIndexDrawingInfo, holder);
 
     if (data.clipData.any || holder.chartVirtualRect != null) {
-      canvasWrapper.restore();
-    }
-
-    final bottomExtension =
-        clipsUnscaledChart ? bottomTitleExtension(holder) : 0.0;
-    if (bottomExtension > 0) {
-      // The plot clip also bounds the old layer at the bottom. Repaint only
-      // the opted-in strokes in the title area with the same side clipping.
-      _clipUnscaledChart(
-        canvasWrapper,
-        holder,
-        bottomExtension: bottomExtension,
-      );
-      drawVerticalLineExtensions(canvasWrapper, holder, bottomExtension);
       canvasWrapper.restore();
     }
 
@@ -219,21 +205,61 @@ class LineChartPainter extends AxisChartPainter<LineChartData> {
         : bottomPadding;
   }
 
+  void _drawExtraLinesInPlot(
+    BuildContext context,
+    CanvasWrapper canvasWrapper,
+    PaintHolder<LineChartData> holder,
+    bool clipsUnscaledChart,
+  ) {
+    final bottomExtension =
+        clipsUnscaledChart ? bottomTitleExtension(holder) : 0.0;
+    if (bottomExtension <= 0) {
+      super.drawExtraLines(context, canvasWrapper, holder);
+      return;
+    }
+
+    final viewSize = canvasWrapper.size;
+    final extensionClip = _borderClipRect(
+      holder,
+      viewSize,
+      _unscaledClipBounds(viewSize, bottomExtension),
+    );
+    drawExtraLinesWithExtendedStrokeClip(
+      context,
+      canvasWrapper,
+      holder,
+      (paintStroke) {
+        // Temporarily replace the plot clip so the stroke crosses its edge
+        // in one pass, with finite bounds that still honor the side clips.
+        canvasWrapper
+          ..restore()
+          ..save()
+          ..clipRect(extensionClip);
+        try {
+          paintStroke();
+        } finally {
+          canvasWrapper.restore();
+          _clipUnscaledChart(canvasWrapper, holder);
+        }
+      },
+    );
+  }
+
+  Rect _unscaledClipBounds(Size viewSize, double bottomPadding) =>
+      Rect.fromLTRB(
+        0,
+        -40,
+        viewSize.width + 40,
+        viewSize.height + bottomPadding,
+      );
+
   void _clipUnscaledChart(
     CanvasWrapper canvasWrapper,
-    PaintHolder<LineChartData> holder, {
-    double bottomExtension = 0,
-  }) {
+    PaintHolder<LineChartData> holder,
+  ) {
     canvasWrapper
       ..save()
-      ..clipRect(
-        Rect.fromLTRB(
-          0,
-          bottomExtension > 0 ? canvasWrapper.size.height : -40,
-          canvasWrapper.size.width + 40,
-          canvasWrapper.size.height + bottomExtension,
-        ),
-      );
+      ..clipRect(_unscaledClipBounds(canvasWrapper.size, 0));
     clipToBorder(canvasWrapper, holder);
   }
 
@@ -242,37 +268,39 @@ class LineChartPainter extends AxisChartPainter<LineChartData> {
     CanvasWrapper canvasWrapper,
     PaintHolder<LineChartData> holder,
   ) {
+    // Preserve the existing plot clip for drawing that does not extend.
+    const unbounded = Rect.fromLTRB(
+      double.negativeInfinity,
+      double.negativeInfinity,
+      double.infinity,
+      double.infinity,
+    );
+    canvasWrapper.clipRect(
+      _borderClipRect(holder, canvasWrapper.size, unbounded),
+    );
+  }
+
+  Rect _borderClipRect(
+    PaintHolder<LineChartData> holder,
+    Size viewSize,
+    Rect bounds,
+  ) {
     final data = holder.data;
-    final viewSize = canvasWrapper.size;
     final clip = data.clipData;
     final border = data.borderData.show ? data.borderData.border : null;
-
-    // Sides that aren't enabled in [clip] must stay unclipped. We extend their
-    // boundary to infinity so [Canvas.clipRect] only clips the enabled sides
-    // (otherwise enabling any single side would clip all four).
-    var left = double.negativeInfinity;
-    var top = double.negativeInfinity;
-    var right = double.infinity;
-    var bottom = double.infinity;
-
-    if (clip.left) {
-      final borderWidth = border?.left.width ?? 0;
-      left = borderWidth / 2;
-    }
-    if (clip.top) {
-      final borderWidth = border?.top.width ?? 0;
-      top = borderWidth / 2;
-    }
-    if (clip.right) {
-      final borderWidth = border?.right.width ?? 0;
-      right = viewSize.width - (borderWidth / 2);
-    }
-    if (clip.bottom) {
-      final borderWidth = border?.bottom.width ?? 0;
-      bottom = viewSize.height - (borderWidth / 2);
-    }
-
-    canvasWrapper.clipRect(Rect.fromLTRB(left, top, right, bottom));
+    return Rect.fromLTRB(
+      clip.left ? max(bounds.left, (border?.left.width ?? 0) / 2) : bounds.left,
+      clip.top ? max(bounds.top, (border?.top.width ?? 0) / 2) : bounds.top,
+      clip.right
+          ? min(bounds.right, viewSize.width - (border?.right.width ?? 0) / 2)
+          : bounds.right,
+      clip.bottom
+          ? min(
+              bounds.bottom,
+              viewSize.height - (border?.bottom.width ?? 0) / 2,
+            )
+          : bounds.bottom,
+    );
   }
 
   @visibleForTesting

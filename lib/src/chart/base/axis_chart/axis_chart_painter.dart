@@ -216,7 +216,31 @@ abstract class AxisChartPainter<D extends AxisChartData>
     BuildContext context,
     CanvasWrapper canvasWrapper,
     PaintHolder<D> holder,
-  ) {
+  ) =>
+      _drawExtraLines(context, canvasWrapper, holder);
+
+  /// Draws extended vertical strokes with the supplied clip. Labels, images
+  /// and the other extra lines keep the caller's plot clip.
+  @protected
+  void drawExtraLinesWithExtendedStrokeClip(
+    BuildContext context,
+    CanvasWrapper canvasWrapper,
+    PaintHolder<D> holder,
+    void Function(VoidCallback paint) clipExtendedStroke,
+  ) =>
+      _drawExtraLines(
+        context,
+        canvasWrapper,
+        holder,
+        clipExtendedStroke: clipExtendedStroke,
+      );
+
+  void _drawExtraLines(
+    BuildContext context,
+    CanvasWrapper canvasWrapper,
+    PaintHolder<D> holder, {
+    void Function(VoidCallback paint)? clipExtendedStroke,
+  }) {
     if (holder.chartVirtualRect != null) {
       canvasWrapper.restore();
     }
@@ -230,7 +254,17 @@ abstract class AxisChartPainter<D extends AxisChartData>
     }
 
     if (data.extraLinesData.verticalLines.isNotEmpty) {
-      drawVerticalLines(context, canvasWrapper, holder, viewSize);
+      if (clipExtendedStroke == null) {
+        drawVerticalLines(context, canvasWrapper, holder, viewSize);
+      } else {
+        _drawVerticalLines(
+          context,
+          canvasWrapper,
+          holder,
+          viewSize,
+          clipExtendedStroke: clipExtendedStroke,
+        );
+      }
     }
 
     if (holder.chartVirtualRect != null) {
@@ -370,7 +404,16 @@ abstract class AxisChartPainter<D extends AxisChartData>
     CanvasWrapper canvasWrapper,
     PaintHolder<D> holder,
     Size viewSize,
-  ) {
+  ) =>
+      _drawVerticalLines(context, canvasWrapper, holder, viewSize);
+
+  void _drawVerticalLines(
+    BuildContext context,
+    CanvasWrapper canvasWrapper,
+    PaintHolder<D> holder,
+    Size viewSize, {
+    void Function(VoidCallback paint)? clipExtendedStroke,
+  }) {
     final bottomExtension = bottomTitleExtension(holder);
     for (final line in holder.data.extraLinesData.verticalLines) {
       final from = Offset(getPixelX(line.x, viewSize, holder), 0);
@@ -384,18 +427,25 @@ abstract class AxisChartPainter<D extends AxisChartData>
       if (!isLineOutsideOfChart) {
         if (line.extendToBottomTitles && bottomExtension > 0) {
           final strokeEnd = to.translate(0, bottomExtension);
-          canvasWrapper
-            ..save()
-            ..clipRect(
-              Rect.fromLTRB(
-                from.dx - line.strokeWidth - 1,
-                -line.strokeWidth - 1,
-                from.dx + line.strokeWidth + 1,
-                strokeEnd.dy,
-              ),
-            );
-          _drawVerticalLineStroke(canvasWrapper, line, from, strokeEnd);
-          canvasWrapper.restore();
+          void paintStroke() =>
+              _drawVerticalLineStroke(canvasWrapper, line, from, strokeEnd);
+
+          if (clipExtendedStroke == null) {
+            canvasWrapper
+              ..save()
+              ..clipRect(
+                Rect.fromLTRB(
+                  from.dx - line.strokeWidth - 1,
+                  -line.strokeWidth - 1,
+                  from.dx + line.strokeWidth + 1,
+                  strokeEnd.dy,
+                ),
+              );
+            paintStroke();
+            canvasWrapper.restore();
+          } else {
+            clipExtendedStroke(paintStroke);
+          }
         } else {
           _drawVerticalLineStroke(canvasWrapper, line, from, to);
         }
@@ -486,31 +536,6 @@ abstract class AxisChartPainter<D extends AxisChartData>
           }
         }
       }
-    }
-  }
-
-  /// Repaints the extending strokes into a canvas already clipped to the
-  /// bottom title area. Using the full stroke preserves its dash phase and
-  /// gradient across the plot boundary.
-  @protected
-  void drawVerticalLineExtensions(
-    CanvasWrapper canvasWrapper,
-    PaintHolder<D> holder,
-    double bottomExtension,
-  ) {
-    final size = canvasWrapper.size;
-    for (final line in holder.data.extraLinesData.verticalLines) {
-      if (!line.extendToBottomTitles) continue;
-
-      final x = getPixelX(line.x, size, holder);
-      if (x < 0 || x > size.width) continue;
-
-      _drawVerticalLineStroke(
-        canvasWrapper,
-        line,
-        Offset(x, 0),
-        Offset(x, size.height + bottomExtension),
-      );
     }
   }
 

@@ -896,6 +896,93 @@ void main() {
     });
 
     group('vertical extra lines in the bottom title area', () {
+      const lineColor = Color(0xFFFF00FF);
+      const linePixel = 0xFF00FFFF;
+      const backgroundPixel = 0xFFFFFFFF;
+
+      Future<List<int>> linePixels(
+        WidgetTester tester, {
+        required FlClipData clipData,
+        required List<VerticalLine> verticalLines,
+        required List<(int, int)> positions,
+        Border border = const Border(bottom: BorderSide(width: 2)),
+        FlTransformationConfig transformation = const FlTransformationConfig(),
+      }) async {
+        final key = GlobalKey();
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Center(
+              child: RepaintBoundary(
+                key: key,
+                child: Container(
+                  color: Colors.white,
+                  width: 240,
+                  height: 240,
+                  padding: const EdgeInsets.all(20),
+                  child: LineChart(
+                    LineChartData(
+                      minX: 0,
+                      maxX: 10,
+                      minY: 0,
+                      maxY: 10,
+                      clipData: clipData,
+                      gridData: const FlGridData(show: false),
+                      borderData: FlBorderData(border: border),
+                      titlesData: FlTitlesData(
+                        leftTitles: const AxisTitles(),
+                        topTitles: const AxisTitles(),
+                        rightTitles: const AxisTitles(),
+                        bottomTitles: AxisTitles(
+                          sideTitles: SideTitles(
+                            showTitles: true,
+                            reservedSize: 60,
+                            getTitlesWidget: (_, __) => const SizedBox.shrink(),
+                          ),
+                        ),
+                      ),
+                      extraLinesData: ExtraLinesData(
+                        verticalLines: verticalLines,
+                      ),
+                      lineBarsData: [
+                        LineChartBarData(
+                          spots: const [FlSpot.zero, FlSpot(10, 10)],
+                          show: false,
+                        ),
+                      ],
+                    ),
+                    duration: Duration.zero,
+                    transformationConfig: transformation,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        return (await tester.runAsync(() async {
+          final boundary =
+              key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+          final image = await boundary.toImage();
+          try {
+            final pixels = (await image.toByteData())!;
+            return [
+              for (final (x, y) in positions)
+                pixels.getUint32((y * image.width + x) * 4),
+            ];
+          } finally {
+            image.dispose();
+          }
+        }))!;
+      }
+
+      VerticalLine extendingLine(double x) => VerticalLine(
+            x: x,
+            color: lineColor,
+            strokeWidth: 6,
+            strokeCap: StrokeCap.round,
+            extendToBottomTitles: true,
+          );
+
       for (final clipData in [
         const FlClipData.none(),
         const FlClipData.horizontal(),
@@ -905,94 +992,103 @@ void main() {
           'only enabled strokes extend when bottom clipping is off '
           '(horizontal: ${clipData.left}, bottom: ${clipData.bottom})',
           (tester) async {
-            final key = GlobalKey();
-            const lineColor = Color(0xFFFF00FF);
-
-            await tester.pumpWidget(
-              MaterialApp(
-                home: Center(
-                  child: RepaintBoundary(
-                    key: key,
-                    child: Container(
-                      color: Colors.white,
-                      width: 240,
-                      height: 240,
-                      padding: const EdgeInsets.all(20),
-                      child: LineChart(
-                        LineChartData(
-                          minX: 0,
-                          maxX: 10,
-                          minY: 0,
-                          maxY: 10,
-                          clipData: clipData,
-                          gridData: const FlGridData(show: false),
-                          borderData: FlBorderData(
-                            border: const Border(bottom: BorderSide(width: 2)),
-                          ),
-                          titlesData: const FlTitlesData(
-                            leftTitles: AxisTitles(),
-                            topTitles: AxisTitles(),
-                            rightTitles: AxisTitles(),
-                            bottomTitles: AxisTitles(
-                              sideTitles: SideTitles(
-                                showTitles: true,
-                                reservedSize: 60,
-                              ),
-                            ),
-                          ),
-                          extraLinesData: ExtraLinesData(
-                            verticalLines: [
-                              VerticalLine(
-                                x: 4,
-                                color: lineColor,
-                                strokeWidth: 6,
-                                strokeCap: StrokeCap.round,
-                                extendToBottomTitles: true,
-                              ),
-                              VerticalLine(
-                                x: 6,
-                                color: lineColor,
-                                strokeWidth: 6,
-                              ),
-                            ],
-                          ),
-                          lineBarsData: [
-                            LineChartBarData(
-                              spots: const [FlSpot.zero, FlSpot(10, 10)],
-                              show: false,
-                            ),
-                          ],
-                        ),
-                        duration: Duration.zero,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+            final pixels = await linePixels(
+              tester,
+              clipData: clipData,
+              verticalLines: [
+                extendingLine(4),
+                VerticalLine(x: 6, color: lineColor, strokeWidth: 6),
+              ],
+              positions: const [
+                (100, 100),
+                (140, 100),
+                (100, 159),
+                (100, 219),
+                (140, 180),
+                (100, 221),
+              ],
             );
-
-            await tester.runAsync(() async {
-              final boundary = key.currentContext!.findRenderObject()!
-                  as RenderRepaintBoundary;
-              final image = await boundary.toImage();
-              try {
-                final pixels = (await image.toByteData())!;
-                bool isLine(int x, int y) =>
-                    pixels.getUint32((y * image.width + x) * 4) == 0xFF00FFFF;
-
-                expect(isLine(100, 100), isTrue);
-                expect(isLine(140, 100), isTrue);
-                expect(isLine(100, 159), !clipData.bottom);
-                expect(isLine(100, 219), !clipData.bottom);
-                expect(isLine(140, 180), isFalse);
-                expect(isLine(100, 221), isFalse);
-              } finally {
-                image.dispose();
-              }
-            });
+            expect(pixels.map((pixel) => pixel == linePixel), [
+              true,
+              true,
+              !clipData.bottom,
+              !clipData.bottom,
+              false,
+              false,
+            ]);
           },
         );
       }
+
+      testWidgets('the extension is solid across a fractional plot edge',
+          (tester) async {
+        final pixels = await linePixels(
+          tester,
+          clipData: const FlClipData.horizontal(),
+          verticalLines: [extendingLine(4)],
+          border: const Border(bottom: BorderSide(width: 2.5)),
+          positions: const [(100, 156), (100, 157), (100, 158), (100, 159)],
+        );
+
+        expect(pixels, List.filled(4, linePixel));
+      });
+
+      testWidgets('right clipping bounds the extension at maxX',
+          (tester) async {
+        final pixels = await linePixels(
+          tester,
+          clipData: const FlClipData(
+            top: false,
+            bottom: false,
+            left: false,
+            right: true,
+          ),
+          verticalLines: [extendingLine(10)],
+          positions: const [(218, 180), (221, 180)],
+        );
+
+        expect(pixels, [linePixel, backgroundPixel]);
+      });
+
+      testWidgets('left clipping bounds the extension at minX', (tester) async {
+        final pixels = await linePixels(
+          tester,
+          clipData: const FlClipData(
+            top: false,
+            bottom: false,
+            left: true,
+            right: false,
+          ),
+          verticalLines: [extendingLine(0)],
+          border: const Border(
+            bottom: BorderSide(width: 2),
+            left: BorderSide(width: 2),
+          ),
+          positions: const [(22, 180), (24, 180)],
+        );
+
+        expect(pixels, [backgroundPixel, linePixel]);
+      });
+
+      testWidgets('the extension remains visible after horizontal zoom',
+          (tester) async {
+        final controller = TransformationController(
+          Matrix4.diagonal3Values(2, 1, 1),
+        );
+        addTearDown(controller.dispose);
+        final pixels = await linePixels(
+          tester,
+          clipData: const FlClipData.none(),
+          verticalLines: [extendingLine(2)],
+          positions: const [(100, 180)],
+          transformation: FlTransformationConfig(
+            scaleAxis: FlScaleAxis.horizontal,
+            transformationController: controller,
+          ),
+        );
+
+        expect(pixels, [linePixel]);
+      });
     });
 
     group('range annotations with clipData', () {
