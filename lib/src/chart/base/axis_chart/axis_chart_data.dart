@@ -1232,6 +1232,7 @@ class VerticalLine extends FlLine with Equatable {
     this.image,
     this.sizedPicture,
     this.strokeCap = StrokeCap.butt,
+    this.extendToBottomTitles = false,
   }) : label = label ?? VerticalLineLabel();
 
   /// Draws from bottom to top of the chart using the [x] value.
@@ -1250,6 +1251,11 @@ class VerticalLine extends FlLine with Equatable {
   /// i.e. if the two ends of the line is round or butt or square.
   final StrokeCap strokeCap;
 
+  /// Whether to extend the stroke through the chart border to the bottom of
+  /// the space reserved for bottom axis titles. Has no effect if there is no
+  /// such space or if [FlClipData.bottom] is enabled.
+  final bool extendToBottomTitles;
+
   /// Lerps a [VerticalLine] based on [t] value, check [Tween.lerp].
   static VerticalLine lerp(VerticalLine a, VerticalLine b, double t) =>
       VerticalLine(
@@ -1262,6 +1268,7 @@ class VerticalLine extends FlLine with Equatable {
         image: b.image,
         sizedPicture: b.sizedPicture,
         strokeCap: b.strokeCap,
+        extendToBottomTitles: b.extendToBottomTitles,
       );
 
   /// Copies current [VerticalLine] to a new [VerticalLine]
@@ -1276,6 +1283,7 @@ class VerticalLine extends FlLine with Equatable {
     Image? image,
     SizedPicture? sizedPicture,
     StrokeCap? strokeCap,
+    bool? extendToBottomTitles,
   }) =>
       VerticalLine(
         x: x ?? this.x,
@@ -1287,6 +1295,7 @@ class VerticalLine extends FlLine with Equatable {
         image: image ?? this.image,
         sizedPicture: sizedPicture ?? this.sizedPicture,
         strokeCap: strokeCap ?? this.strokeCap,
+        extendToBottomTitles: extendToBottomTitles ?? this.extendToBottomTitles,
       );
 
   /// Used for equality check, see [Equatable].
@@ -1301,6 +1310,7 @@ class VerticalLine extends FlLine with Equatable {
         image,
         sizedPicture,
         strokeCap,
+        extendToBottomTitles,
       ];
 }
 

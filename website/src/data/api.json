@@ -3596,6 +3596,12 @@
         "type": "StrokeCap",
         "defaultValue": "StrokeCap.butt",
         "description": "if not drawing dash line, then this is the StrokeCap for the line.\ni.e. if the two ends of the line is round or butt or square."
+      },
+      {
+        "name": "extendToBottomTitles",
+        "type": "bool",
+        "defaultValue": "false",
+        "description": "Whether to extend the stroke through the chart border to the bottom of\nthe space reserved for bottom axis titles. Has no effect if there is no\nsuch space or if [`FlClipData.bottom`](https://pub.dev/documentation/fl_chart/latest/fl_chart/FlClipData-class.html) is enabled."
       }
     ]
   },

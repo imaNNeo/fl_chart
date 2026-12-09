@@ -163,6 +163,7 @@ class _LineChartSample8State extends State<LineChartSample8> {
           VerticalLine(
             x: 5.7,
             color: AppColors.contentColorBlue,
+            extendToBottomTitles: true,
             strokeWidth: 2,
             dashArray: [5, 10],
             label: VerticalLineLabel(

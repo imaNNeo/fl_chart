@@ -216,7 +216,31 @@ abstract class AxisChartPainter<D extends AxisChartData>
     BuildContext context,
     CanvasWrapper canvasWrapper,
     PaintHolder<D> holder,
-  ) {
+  ) =>
+      _drawExtraLines(context, canvasWrapper, holder);
+
+  /// Draws extended vertical strokes with the supplied clip. Labels, images
+  /// and the other extra lines keep the caller's plot clip.
+  @protected
+  void drawExtraLinesWithExtendedStrokeClip(
+    BuildContext context,
+    CanvasWrapper canvasWrapper,
+    PaintHolder<D> holder,
+    void Function(VoidCallback paint) clipExtendedStroke,
+  ) =>
+      _drawExtraLines(
+        context,
+        canvasWrapper,
+        holder,
+        clipExtendedStroke: clipExtendedStroke,
+      );
+
+  void _drawExtraLines(
+    BuildContext context,
+    CanvasWrapper canvasWrapper,
+    PaintHolder<D> holder, {
+    void Function(VoidCallback paint)? clipExtendedStroke,
+  }) {
     if (holder.chartVirtualRect != null) {
       canvasWrapper.restore();
     }
@@ -230,7 +254,17 @@ abstract class AxisChartPainter<D extends AxisChartData>
     }
 
     if (data.extraLinesData.verticalLines.isNotEmpty) {
-      drawVerticalLines(context, canvasWrapper, holder, viewSize);
+      if (clipExtendedStroke == null) {
+        drawVerticalLines(context, canvasWrapper, holder, viewSize);
+      } else {
+        _drawVerticalLines(
+          context,
+          canvasWrapper,
+          holder,
+          viewSize,
+          clipExtendedStroke: clipExtendedStroke,
+        );
+      }
     }
 
     if (holder.chartVirtualRect != null) {
@@ -362,12 +396,25 @@ abstract class AxisChartPainter<D extends AxisChartData>
     }
   }
 
+  @protected
+  double bottomTitleExtension(PaintHolder<D> holder) => 0;
+
   void drawVerticalLines(
     BuildContext context,
     CanvasWrapper canvasWrapper,
     PaintHolder<D> holder,
     Size viewSize,
-  ) {
+  ) =>
+      _drawVerticalLines(context, canvasWrapper, holder, viewSize);
+
+  void _drawVerticalLines(
+    BuildContext context,
+    CanvasWrapper canvasWrapper,
+    PaintHolder<D> holder,
+    Size viewSize, {
+    void Function(VoidCallback paint)? clipExtendedStroke,
+  }) {
+    final bottomExtension = bottomTitleExtension(holder);
     for (final line in holder.data.extraLinesData.verticalLines) {
       final from = Offset(getPixelX(line.x, viewSize, holder), 0);
       final to = Offset(getPixelX(line.x, viewSize, holder), viewSize.height);
@@ -378,23 +425,30 @@ abstract class AxisChartPainter<D extends AxisChartData>
           to.dx > viewSize.width;
 
       if (!isLineOutsideOfChart) {
-        _extraLinesPaint
-          ..setColorOrGradientForLine(
-            line.color,
-            line.gradient,
-            from: from,
-            to: to,
-          )
-          ..strokeWidth = line.strokeWidth
-          ..transparentIfWidthIsZero()
-          ..strokeCap = line.strokeCap;
+        if (line.extendToBottomTitles && bottomExtension > 0) {
+          final strokeEnd = to.translate(0, bottomExtension);
+          void paintStroke() =>
+              _drawVerticalLineStroke(canvasWrapper, line, from, strokeEnd);
 
-        canvasWrapper.drawDashedLine(
-          from,
-          to,
-          _extraLinesPaint,
-          line.dashArray,
-        );
+          if (clipExtendedStroke == null) {
+            canvasWrapper
+              ..save()
+              ..clipRect(
+                Rect.fromLTRB(
+                  from.dx - line.strokeWidth - 1,
+                  -line.strokeWidth - 1,
+                  from.dx + line.strokeWidth + 1,
+                  strokeEnd.dy,
+                ),
+              );
+            paintStroke();
+            canvasWrapper.restore();
+          } else {
+            clipExtendedStroke(paintStroke);
+          }
+        } else {
+          _drawVerticalLineStroke(canvasWrapper, line, from, to);
+        }
 
         if (line.sizedPicture != null) {
           final centerX = line.sizedPicture!.width / 2;
@@ -483,6 +537,25 @@ abstract class AxisChartPainter<D extends AxisChartData>
         }
       }
     }
+  }
+
+  void _drawVerticalLineStroke(
+    CanvasWrapper canvasWrapper,
+    VerticalLine line,
+    Offset from,
+    Offset to,
+  ) {
+    _extraLinesPaint
+      ..setColorOrGradientForLine(
+        line.color,
+        line.gradient,
+        from: from,
+        to: to,
+      )
+      ..strokeWidth = line.strokeWidth
+      ..transparentIfWidthIsZero()
+      ..strokeCap = line.strokeCap;
+    canvasWrapper.drawDashedLine(from, to, _extraLinesPaint, line.dashArray);
   }
 
   /// With this function we can convert our [FlSpot] x
