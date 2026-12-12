@@ -878,6 +878,7 @@ class BarTouchTooltipData with Equatable {
         getTooltipItem,
         fitInsideHorizontally,
         fitInsideVertically,
+        direction,
         rotateAngle,
         tooltipBorder,
         getTooltipColor,

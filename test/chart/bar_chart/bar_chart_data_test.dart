@@ -110,6 +110,17 @@ void main() {
       expect(barTouchTooltipData1 == barTouchTooltipData11, false);
     });
 
+    test('BarTouchTooltipData equality considers direction', () {
+      final base = BarTouchTooltipData(direction: TooltipDirection.top);
+      final sameDirection =
+          BarTouchTooltipData(direction: TooltipDirection.top);
+      final otherDirection =
+          BarTouchTooltipData(direction: TooltipDirection.bottom);
+
+      expect(base == sameDirection, true);
+      expect(base == otherDirection, false);
+    });
+
     test('BarTooltipItem equality test', () {
       expect(barTooltipItem1 == barTooltipItem1Clone, true);
       expect(barTooltipItem1 == barTooltipItem2, false);
