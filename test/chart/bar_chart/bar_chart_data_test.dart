@@ -111,10 +111,10 @@ void main() {
     });
 
     test('BarTouchTooltipData equality considers direction', () {
-      final base = BarTouchTooltipData(direction: TooltipDirection.top);
-      final sameDirection =
+      const base = BarTouchTooltipData(direction: TooltipDirection.top);
+      const sameDirection =
           BarTouchTooltipData(direction: TooltipDirection.top);
-      final otherDirection =
+      const otherDirection =
           BarTouchTooltipData(direction: TooltipDirection.bottom);
 
       expect(base == sameDirection, true);
