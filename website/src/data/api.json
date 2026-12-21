@@ -399,6 +399,56 @@
         "type": "BarChartRodLabel",
         "defaultValue": "const BarChartRodLabel(show: false)",
         "description": "Optional label to display near the rod tip."
+      },
+      {
+        "name": "indicators",
+        "type": "List<BarChartRodIndicator>?",
+        "defaultValue": "const []",
+        "description": "Markers drawn beside the rod, each one at its own\n[`BarChartRodIndicator.y`](#barchartrodindicator) (for example a pointer to a target value)."
+      }
+    ]
+  },
+  "BarChartRodIndicator": {
+    "page": "bar_chart.md",
+    "mode": "constructor",
+    "members": [
+      {
+        "name": "y",
+        "type": "double",
+        "required": true,
+        "description": "The value on the y axis that the indicator points at."
+      },
+      {
+        "name": "side",
+        "type": "BarChartRodIndicatorSide",
+        "defaultValue": "BarChartRodIndicatorSide.right",
+        "description": "The side of the rod that the indicator is drawn on."
+      },
+      {
+        "name": "offset",
+        "type": "double",
+        "defaultValue": "0",
+        "description": "The gap in pixels between the edge of the rod and the indicator."
+      },
+      {
+        "name": "painter",
+        "type": "BarChartRodIndicatorPainter",
+        "defaultValue": "const BarChartRodPointerPainter()",
+        "description": "Draws the indicator, see [`BarChartRodIndicatorPainter`](#barchartrodindicatorpainter)."
+      }
+    ]
+  },
+  "BarChartRodIndicatorSide": {
+    "page": "bar_chart.md",
+    "mode": "enumValues",
+    "members": [
+      {
+        "name": "left",
+        "description": "Draws the indicator on the left of the rod."
+      },
+      {
+        "name": "right",
+        "description": "Draws the indicator on the right of the rod."
       }
     ]
   },

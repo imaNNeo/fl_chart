@@ -130,6 +130,16 @@ class CanvasWrapper {
     painter.draw(canvas, spot, offset);
   }
 
+  /// Paints the indicator of a bar chart rod using the [painter]
+  void drawBarRodIndicator(
+    BarChartRodIndicatorPainter painter,
+    Offset anchor,
+    BarChartRodIndicatorSide side,
+    BarChartRodData rod,
+  ) {
+    painter.draw(canvas, anchor, side, rod);
+  }
+
   /// Paints a error indicator using the [painter]
   void drawErrorIndicator(
     FlSpotErrorRangePainter painter,

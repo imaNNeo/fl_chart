@@ -204,6 +204,14 @@ List<BarChartRodStackItem>? lerpBarChartRodStackList(
 ) =>
     lerpList(a, b, t, lerp: BarChartRodStackItem.lerp);
 
+/// Lerps [BarChartRodIndicator] list based on [t] value, check [Tween.lerp].
+List<BarChartRodIndicator>? lerpBarChartRodIndicatorList(
+  List<BarChartRodIndicator>? a,
+  List<BarChartRodIndicator>? b,
+  double t,
+) =>
+    lerpList(a, b, t, lerp: BarChartRodIndicator.lerp);
+
 /// Lerps [RadarDataSet] list based on [t] value, check [Tween.lerp].
 List<RadarDataSet>? lerpRadarDataSetList(
   List<RadarDataSet>? a,

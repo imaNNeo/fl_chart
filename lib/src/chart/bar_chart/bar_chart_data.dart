@@ -345,6 +345,9 @@ class BarChartRodData with Equatable {
   ///   ]
   /// )
   /// ```
+  ///
+  /// To mark a value beside the rod (for example a target or a personal
+  /// best), add some [indicators].
   BarChartRodData({
     double? fromY,
     required this.toY,
@@ -358,6 +361,7 @@ class BarChartRodData with Equatable {
     BackgroundBarChartRodData? backDrawRodData,
     List<BarChartRodStackItem>? rodStackItems,
     this.label = const BarChartRodLabel(show: false),
+    List<BarChartRodIndicator>? indicators,
   })  : fromY = fromY ?? 0,
         color = color ??
             ((color == null && gradient == null)
@@ -367,7 +371,8 @@ class BarChartRodData with Equatable {
         borderRadius = Utils().normalizeBorderRadius(borderRadius, width ?? 8),
         borderSide = Utils().normalizeBorderSide(borderSide, width ?? 8),
         backDrawRodData = backDrawRodData ?? BackgroundBarChartRodData(),
-        rodStackItems = rodStackItems ?? const [];
+        rodStackItems = rodStackItems ?? const [],
+        indicators = indicators ?? const [];
 
   /// [BarChart] renders rods vertically from [fromY].
   final double fromY;
@@ -428,6 +433,10 @@ class BarChartRodData with Equatable {
   /// Optional label to display near the rod tip.
   final BarChartRodLabel label;
 
+  /// Markers drawn beside the rod, each one at its own
+  /// [BarChartRodIndicator.y] (for example a pointer to a target value).
+  final List<BarChartRodIndicator> indicators;
+
   /// Determines the upward or downward direction
   bool isUpward() => toY >= fromY;
 
@@ -446,6 +455,7 @@ class BarChartRodData with Equatable {
     BackgroundBarChartRodData? backDrawRodData,
     List<BarChartRodStackItem>? rodStackItems,
     BarChartRodLabel? label,
+    List<BarChartRodIndicator>? indicators,
   }) =>
       BarChartRodData(
         fromY: fromY ?? this.fromY,
@@ -460,6 +470,7 @@ class BarChartRodData with Equatable {
         backDrawRodData: backDrawRodData ?? this.backDrawRodData,
         rodStackItems: rodStackItems ?? this.rodStackItems,
         label: label ?? this.label,
+        indicators: indicators ?? this.indicators,
       );
 
   /// Lerps a [BarChartRodData] based on [t] value, check [Tween.lerp].
@@ -482,6 +493,7 @@ class BarChartRodData with Equatable {
         rodStackItems:
             lerpBarChartRodStackList(a.rodStackItems, b.rodStackItems, t),
         label: BarChartRodLabel.lerpBarChartRodLabel(a.label, b.label, t),
+        indicators: lerpBarChartRodIndicatorList(a.indicators, b.indicators, t),
       );
 
   /// Used for equality check, see [Equatable].
@@ -499,7 +511,175 @@ class BarChartRodData with Equatable {
         color,
         gradient,
         label,
+        indicators,
       ];
+}
+
+/// The side of a [BarChartRodData] that a [BarChartRodIndicator] is drawn on.
+///
+/// The sides are in the frame of a vertical bar chart. When the chart is
+/// rotated with [BarChartData.rotationQuarterTurns], they turn with it.
+enum BarChartRodIndicatorSide {
+  /// Draws the indicator on the left of the rod.
+  left,
+
+  /// Draws the indicator on the right of the rod.
+  right,
+}
+
+/// A marker drawn beside a [BarChartRodData] at the value [y].
+///
+/// Use it to point at a value that is not the rod's own value, for example
+/// a target or a personal best:
+/// ```dart
+/// BarChartRodData(
+///   toY: 7,
+///   indicators: [
+///     BarChartRodIndicator(y: 9),
+///   ],
+/// )
+/// ```
+/// It is drawn by its [painter], see [BarChartRodIndicatorPainter] to draw
+/// your own shape.
+class BarChartRodIndicator with Equatable {
+  /// Draws [painter] at [y], on the [side] of the rod, [offset] pixels away
+  /// from the edge of the rod.
+  const BarChartRodIndicator({
+    required this.y,
+    this.side = BarChartRodIndicatorSide.right,
+    this.offset = 0,
+    this.painter = const BarChartRodPointerPainter(),
+  });
+
+  /// The value on the y axis that the indicator points at.
+  final double y;
+
+  /// The side of the rod that the indicator is drawn on.
+  final BarChartRodIndicatorSide side;
+
+  /// The gap in pixels between the edge of the rod and the indicator.
+  final double offset;
+
+  /// Draws the indicator, see [BarChartRodIndicatorPainter].
+  final BarChartRodIndicatorPainter painter;
+
+  /// Copies current [BarChartRodIndicator] to a new [BarChartRodIndicator],
+  /// and replaces provided values.
+  BarChartRodIndicator copyWith({
+    double? y,
+    BarChartRodIndicatorSide? side,
+    double? offset,
+    BarChartRodIndicatorPainter? painter,
+  }) =>
+      BarChartRodIndicator(
+        y: y ?? this.y,
+        side: side ?? this.side,
+        offset: offset ?? this.offset,
+        painter: painter ?? this.painter,
+      );
+
+  /// Lerps a [BarChartRodIndicator] based on [t] value, check [Tween.lerp].
+  static BarChartRodIndicator lerp(
+    BarChartRodIndicator a,
+    BarChartRodIndicator b,
+    double t,
+  ) =>
+      BarChartRodIndicator(
+        y: lerpDouble(a.y, b.y, t)!,
+        side: b.side,
+        offset: lerpDouble(a.offset, b.offset, t)!,
+        painter: a.painter.lerp(b.painter, t),
+      );
+
+  /// Used for equality check, see [Equatable].
+  @override
+  List<Object?> get props => [y, side, offset, painter];
+}
+
+/// Draws the shape of a [BarChartRodIndicator].
+///
+/// Extend it to draw your own indicator, like [FlDotPainter] for the dots.
+/// [BarChartRodPointerPainter] is the built-in one.
+abstract class BarChartRodIndicatorPainter with Equatable {
+  const BarChartRodIndicatorPainter();
+
+  /// Draws the indicator of [rod].
+  ///
+  /// [anchor] is the point on the edge of the rod (moved away from the rod
+  /// by [BarChartRodIndicator.offset]) at [BarChartRodIndicator.y].
+  /// Draw the shape away from the rod, towards [side].
+  void draw(
+    Canvas canvas,
+    Offset anchor,
+    BarChartRodIndicatorSide side,
+    BarChartRodData rod,
+  );
+
+  /// Lerps this painter to [b]. A lerp between two painters of different
+  /// types returns [b].
+  BarChartRodIndicatorPainter lerp(BarChartRodIndicatorPainter b, double t);
+}
+
+/// Draws a [BarChartRodIndicator] as a triangle that points at the rod.
+class BarChartRodPointerPainter extends BarChartRodIndicatorPainter {
+  /// Draws a triangle filled with [color], with its tip on the anchor point.
+  /// [width] is its size away from the rod and [height] is the size of its
+  /// base, along the rod.
+  const BarChartRodPointerPainter({
+    this.color,
+    this.width = 8,
+    this.height = 10,
+  });
+
+  /// The fill color of the pointer.
+  ///
+  /// When null, it uses the [BarChartRodData.color] of the rod, or a grey
+  /// color if the rod has a gradient.
+  final Color? color;
+
+  /// The size of the pointer away from the rod, in pixels.
+  final double width;
+
+  /// The size of the base of the pointer, along the rod, in pixels.
+  final double height;
+
+  @override
+  void draw(
+    Canvas canvas,
+    Offset anchor,
+    BarChartRodIndicatorSide side,
+    BarChartRodData rod,
+  ) {
+    final direction = side == BarChartRodIndicatorSide.right ? 1.0 : -1.0;
+    final baseX = anchor.dx + direction * width;
+    final path = Path()
+      ..moveTo(anchor.dx, anchor.dy)
+      ..lineTo(baseX, anchor.dy - height / 2)
+      ..lineTo(baseX, anchor.dy + height / 2)
+      ..close();
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = color ?? rod.color ?? const Color(0xFF9E9E9E)
+        ..style = PaintingStyle.fill,
+    );
+  }
+
+  @override
+  BarChartRodIndicatorPainter lerp(BarChartRodIndicatorPainter b, double t) {
+    if (b is! BarChartRodPointerPainter) {
+      return b;
+    }
+    return BarChartRodPointerPainter(
+      color: Color.lerp(color, b.color, t),
+      width: lerpDouble(width, b.width, t)!,
+      height: lerpDouble(height, b.height, t)!,
+    );
+  }
+
+  /// Used for equality check, see [Equatable].
+  @override
+  List<Object?> get props => [color, width, height];
 }
 
 /// A colored section of Stacked Chart rod item

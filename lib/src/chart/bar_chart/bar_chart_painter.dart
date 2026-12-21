@@ -87,6 +87,7 @@ class BarChartPainter extends AxisChartPainter<BarChartData> {
     }
 
     drawBars(canvasWrapper, _groupBarsPosition!, holder);
+    drawBarRodIndicators(canvasWrapper, _groupBarsPosition!, holder);
     drawBarLabels(context, canvasWrapper, _groupBarsPosition!, holder);
 
     drawErrorIndicatorData(canvasWrapper, _groupBarsPosition!, holder);
@@ -405,6 +406,40 @@ class BarChartPainter extends AxisChartPainter<BarChartData> {
               _barStrokePaint,
             );
           }
+        }
+      }
+    }
+  }
+
+  @visibleForTesting
+  void drawBarRodIndicators(
+    CanvasWrapper canvasWrapper,
+    List<GroupBarsPosition> groupBarsPosition,
+    PaintHolder<BarChartData> holder,
+  ) {
+    final data = holder.data;
+    final viewSize = canvasWrapper.size;
+
+    for (var i = 0; i < data.barGroups.length; i++) {
+      final barGroup = data.barGroups[i];
+      for (var j = 0; j < barGroup.barRods.length; j++) {
+        final barRod = barGroup.barRods[j];
+        if (barRod.indicators.isEmpty) continue;
+
+        final x = groupBarsPosition[i].barsX[j];
+        for (final indicator in barRod.indicators) {
+          final direction =
+              indicator.side == BarChartRodIndicatorSide.right ? 1.0 : -1.0;
+          final anchor = Offset(
+            x + direction * (barRod.width / 2 + indicator.offset),
+            getPixelY(indicator.y, viewSize, holder),
+          );
+          canvasWrapper.drawBarRodIndicator(
+            indicator.painter,
+            anchor,
+            indicator.side,
+            barRod,
+          );
         }
       }
     }

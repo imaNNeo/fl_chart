@@ -4400,6 +4400,221 @@ void main() {
     });
   });
 
+  group('drawBarRodIndicators()', () {
+    const viewSize = Size(200, 100);
+    const pointer = BarChartRodPointerPainter(color: Color(0xFFFF0000));
+
+    test('draws each indicator beside its rod at its y', () {
+      final leftRod = BarChartRodData(
+        toY: 5,
+        width: 10,
+        indicators: const [
+          BarChartRodIndicator(
+            y: 8,
+            side: BarChartRodIndicatorSide.left,
+            painter: pointer,
+          ),
+        ],
+      );
+      final rightRod = BarChartRodData(
+        toY: 6,
+        width: 20,
+        indicators: const [
+          BarChartRodIndicator(y: 2, offset: 3),
+          BarChartRodIndicator(y: 9),
+        ],
+      );
+      final data = BarChartData(
+        titlesData: const FlTitlesData(show: false),
+        barGroups: [
+          BarChartGroupData(
+            x: 0,
+            barRods: [leftRod, BarChartRodData(toY: 3), rightRod],
+          ),
+        ],
+        minY: 0,
+        maxY: 10,
+      );
+
+      final barChartPainter = BarChartPainter();
+      final holder =
+          PaintHolder<BarChartData>(data, data, TextScaler.noScaling);
+      final mockCanvasWrapper = MockCanvasWrapper();
+      when(mockCanvasWrapper.size).thenAnswer((realInvocation) => viewSize);
+
+      final groupBarsPosition = [
+        GroupBarsPosition(100, [60, 100, 140]),
+      ];
+      barChartPainter.drawBarRodIndicators(
+        mockCanvasWrapper,
+        groupBarsPosition,
+        holder,
+      );
+
+      final result = verify(
+        mockCanvasWrapper.drawBarRodIndicator(
+          captureAny,
+          captureAny,
+          captureAny,
+          captureAny,
+        ),
+      )..called(3);
+
+      // painter, anchor, side, rod of each call
+      final captured = result.captured;
+      expect(captured[0], pointer);
+      expect(
+        captured[1],
+        Offset(55, barChartPainter.getPixelY(8, viewSize, holder)),
+      );
+      expect(captured[2], BarChartRodIndicatorSide.left);
+      expect(captured[3], leftRod);
+
+      expect(captured[4], const BarChartRodPointerPainter());
+      expect(
+        captured[5],
+        Offset(153, barChartPainter.getPixelY(2, viewSize, holder)),
+      );
+      expect(captured[6], BarChartRodIndicatorSide.right);
+      expect(captured[7], rightRod);
+
+      expect(
+        captured[9],
+        Offset(150, barChartPainter.getPixelY(9, viewSize, holder)),
+      );
+      expect(captured[10], BarChartRodIndicatorSide.right);
+    });
+
+    test('draws nothing when the rods have no indicators', () {
+      final data = BarChartData(
+        titlesData: const FlTitlesData(show: false),
+        barGroups: [
+          BarChartGroupData(x: 0, barRods: [BarChartRodData(toY: 3)]),
+        ],
+        minY: 0,
+        maxY: 10,
+      );
+      final holder =
+          PaintHolder<BarChartData>(data, data, TextScaler.noScaling);
+      final mockCanvasWrapper = MockCanvasWrapper();
+      when(mockCanvasWrapper.size).thenAnswer((realInvocation) => viewSize);
+
+      BarChartPainter().drawBarRodIndicators(
+        mockCanvasWrapper,
+        [
+          GroupBarsPosition(100, [100]),
+        ],
+        holder,
+      );
+
+      verifyNever(
+        mockCanvasWrapper.drawBarRodIndicator(any, any, any, any),
+      );
+    });
+
+    test('paint() draws the indicators', () {
+      final data = BarChartData(
+        titlesData: const FlTitlesData(show: false),
+        barGroups: [
+          BarChartGroupData(
+            x: 0,
+            barRods: [
+              BarChartRodData(
+                toY: 3,
+                indicators: const [BarChartRodIndicator(y: 5)],
+              ),
+            ],
+          ),
+        ],
+        minY: 0,
+        maxY: 10,
+      );
+      final holder =
+          PaintHolder<BarChartData>(data, data, TextScaler.noScaling);
+      final mockCanvasWrapper = MockCanvasWrapper();
+      when(mockCanvasWrapper.size).thenAnswer((realInvocation) => viewSize);
+      when(mockCanvasWrapper.canvas).thenReturn(MockCanvas());
+
+      BarChartPainter().paint(
+        MockBuildContext(),
+        mockCanvasWrapper,
+        holder,
+      );
+
+      verify(
+        mockCanvasWrapper.drawBarRodIndicator(
+          const BarChartRodPointerPainter(),
+          any,
+          BarChartRodIndicatorSide.right,
+          any,
+        ),
+      ).called(1);
+    });
+  });
+
+  group('BarChartRodPointerPainter', () {
+    Map<String, dynamic> drawAndCapture(
+      BarChartRodPointerPainter painter,
+      BarChartRodIndicatorSide side,
+      BarChartRodData rod,
+    ) {
+      final mockCanvas = MockCanvas();
+      painter.draw(mockCanvas, const Offset(50, 40), side, rod);
+      final captured =
+          verify(mockCanvas.drawPath(captureAny, captureAny)).captured;
+      return {
+        'bounds': (captured[0] as Path).getBounds(),
+        'paint': captured[1] as Paint,
+      };
+    }
+
+    test('draws a triangle away from the rod on the right side', () {
+      final result = drawAndCapture(
+        const BarChartRodPointerPainter(
+          color: Color(0xFFFF0000),
+          width: 6,
+          height: 12,
+        ),
+        BarChartRodIndicatorSide.right,
+        BarChartRodData(toY: 3),
+      );
+      expect(result['bounds'], const Rect.fromLTRB(50, 34, 56, 46));
+      expect((result['paint'] as Paint).color, const Color(0xFFFF0000));
+      expect((result['paint'] as Paint).style, PaintingStyle.fill);
+    });
+
+    test('draws a triangle away from the rod on the left side', () {
+      final result = drawAndCapture(
+        const BarChartRodPointerPainter(width: 6, height: 12),
+        BarChartRodIndicatorSide.left,
+        BarChartRodData(toY: 3, color: const Color(0xFF00FF00)),
+      );
+      expect(result['bounds'], const Rect.fromLTRB(44, 34, 50, 46));
+      expect(
+        (result['paint'] as Paint).color,
+        const Color(0xFF00FF00),
+        reason: 'uses the color of the rod when color is null',
+      );
+    });
+
+    test('uses grey when color is null and the rod has a gradient', () {
+      final result = drawAndCapture(
+        const BarChartRodPointerPainter(),
+        BarChartRodIndicatorSide.right,
+        BarChartRodData(
+          toY: 3,
+          gradient: const LinearGradient(
+            colors: [Color(0xFF000000), Color(0xFFFFFFFF)],
+          ),
+        ),
+      );
+      expect(
+        (result['paint'] as Paint).color,
+        isSameColorAs(const Color(0xFF9E9E9E)),
+      );
+    });
+  });
+
   group('BarChartRodStackItem()', () {
     test('throws an exception if color and gradient is null', () {
       expect(() => BarChartRodStackItem(0, 10, null), throwsAssertionError);
