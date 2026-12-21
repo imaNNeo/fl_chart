@@ -1084,6 +1084,26 @@ class MockCanvasWrapper extends _i1.Mock implements _i7.CanvasWrapper {
       );
 
   @override
+  void drawBarRodIndicator(
+    _i8.BarChartRodIndicatorPainter? painter,
+    _i2.Offset? anchor,
+    _i8.BarChartRodIndicatorSide? side,
+    _i8.BarChartRodData? rod,
+  ) =>
+      super.noSuchMethod(
+        Invocation.method(
+          #drawBarRodIndicator,
+          [
+            painter,
+            anchor,
+            side,
+            rod,
+          ],
+        ),
+        returnValueForMissingStub: null,
+      );
+
+  @override
   void drawErrorIndicator(
     _i8.FlSpotErrorRangePainter? painter,
     _i8.FlSpot? origin,

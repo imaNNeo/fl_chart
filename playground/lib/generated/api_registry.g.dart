@@ -437,9 +437,49 @@ final apiRegistry = <String, ClassSpec>{
         nestedType: 'BarChartRodLabel',
         defaultCode: 'const BarChartRodLabel(show: false)',
       ),
+      PropertySpec(
+        name: 'indicators',
+        type: 'List<BarChartRodIndicator>?',
+        kind: PropertyKind.other,
+        isNullable: true,
+        defaultCode: 'const []',
+      ),
     ],
     read: _readBarChartRodData,
     copy: _copyBarChartRodData,
+  ),
+  'BarChartRodIndicator': ClassSpec(
+    name: 'BarChartRodIndicator',
+    properties: const [
+      PropertySpec(
+        name: 'y',
+        type: 'double',
+        kind: PropertyKind.decimal,
+        isRequired: true,
+      ),
+      PropertySpec(
+        name: 'side',
+        type: 'BarChartRodIndicatorSide',
+        kind: PropertyKind.enumeration,
+        values: BarChartRodIndicatorSide.values,
+        defaultCode: 'BarChartRodIndicatorSide.right',
+      ),
+      PropertySpec(
+        name: 'offset',
+        type: 'double',
+        kind: PropertyKind.decimal,
+        defaultCode: '0',
+      ),
+      PropertySpec(
+        name: 'painter',
+        type: 'BarChartRodIndicatorPainter',
+        kind: PropertyKind.nested,
+        nestedType: 'BarChartRodIndicatorPainter',
+        defaultCode: 'const BarChartRodPointerPainter()',
+      ),
+    ],
+    read: _readBarChartRodIndicator,
+    copy: _copyBarChartRodIndicator,
   ),
   'BarChartRodLabel': ClassSpec(
     name: 'BarChartRodLabel',
@@ -3907,6 +3947,7 @@ Object? _readBarChartRodData(Object instance, String property) {
     'backDrawRodData' => o.backDrawRodData,
     'rodStackItems' => o.rodStackItems,
     'label' => o.label,
+    'indicators' => o.indicators,
     _ => throw ArgumentError.value(property, 'property'),
   };
 }
@@ -3945,6 +3986,35 @@ BarChartRodData _copyBarChartRodData(
       o.rodStackItems,
     ),
     label: _value<BarChartRodLabel>(values, 'label', o.label),
+    indicators: _value<List<BarChartRodIndicator>?>(
+      values,
+      'indicators',
+      o.indicators,
+    ),
+  );
+}
+
+Object? _readBarChartRodIndicator(Object instance, String property) {
+  final o = instance as BarChartRodIndicator;
+  return switch (property) {
+    'y' => o.y,
+    'side' => o.side,
+    'offset' => o.offset,
+    'painter' => o.painter,
+    _ => throw ArgumentError.value(property, 'property'),
+  };
+}
+
+BarChartRodIndicator _copyBarChartRodIndicator(
+  Object instance,
+  Map<String, Object?> values,
+) {
+  final o = instance as BarChartRodIndicator;
+  return BarChartRodIndicator(
+    y: _value<double>(values, 'y', o.y),
+    side: _value<BarChartRodIndicatorSide>(values, 'side', o.side),
+    offset: _value<double>(values, 'offset', o.offset),
+    painter: _value<BarChartRodIndicatorPainter>(values, 'painter', o.painter),
   );
 }
 

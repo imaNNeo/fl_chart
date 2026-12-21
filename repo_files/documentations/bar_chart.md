@@ -76,6 +76,7 @@ When you change the chart's state, it animates to the new state internally (usin
 |backDrawRodData|`BackgroundBarChartRodData?`|`BackgroundBarChartRodData()`|If you want to have a bar drawn in rear of this rod, use `backDrawRodData`, it uses to have a bar with a passive color in rear of the rod, for example you can use it as the maximum value place holder.|
 |rodStackItems|`List<BarChartRodStackItem>?`|`const []`|If you are a fan of stacked charts (If you don't know what is it, google it), you can fill up the `rodStackItems` to have a Stacked Chart.|
 |label|`BarChartRodLabel`|`const BarChartRodLabel(show: false)`|Optional label to display near the rod tip.|
+|indicators|`List<BarChartRodIndicator>?`|`const []`|Markers drawn beside the rod, each one at its own [`BarChartRodIndicator.y`](#barchartrodindicator) (for example a pointer to a target value).|
 <!-- /api -->
 
 ### BackgroundBarChartRodData
@@ -114,6 +115,31 @@ Extends [FlLabel](base_chart.md#FlLabel).
 |textDirection|`TextDirection`|`TextDirection.ltr`|Text direction of the label.|
 |offset|`Offset`|`const Offset(0, 8)`|Offset from the rod tip to position the label. [`Offset.dx`](https://api.flutter.dev/flutter/dart-ui/Offset-class.html) shifts horizontally, [`Offset.dy`](https://api.flutter.dev/flutter/dart-ui/Offset-class.html) shifts vertically.|
 <!-- /api -->
+
+### BarChartRodIndicator
+A marker drawn beside a rod at its own `y`, for example a pointer to a target or a personal best. Add them in `BarChartRodData.indicators`.
+<!-- api:BarChartRodIndicator -->
+|Property|Type|Default|Description|
+|:-------|:---|:------|:----------|
+|y|`double`|required|The value on the y axis that the indicator points at.|
+|side|`BarChartRodIndicatorSide`|`BarChartRodIndicatorSide.right`|The side of the rod that the indicator is drawn on.|
+|offset|`double`|`0`|The gap in pixels between the edge of the rod and the indicator.|
+|painter|`BarChartRodIndicatorPainter`|`const BarChartRodPointerPainter()`|Draws the indicator, see [`BarChartRodIndicatorPainter`](#barchartrodindicatorpainter).|
+<!-- /api -->
+
+### BarChartRodIndicatorSide
+<!-- api:BarChartRodIndicatorSide -->
+|Value|Description|
+|:----|:----------|
+|left|Draws the indicator on the left of the rod.|
+|right|Draws the indicator on the right of the rod.|
+<!-- /api -->
+
+### BarChartRodIndicatorPainter
+Draws the shape of a [BarChartRodIndicator](#barchartrodindicator). Extend it to draw your own shape. Its `draw` gets the canvas, the anchor point on the edge of the rod at the indicator's `y`, the side to draw towards and the rod.
+
+Built-in implementations:
+- **BarChartRodPointerPainter** — a triangle with its tip on the anchor point, pointing at the rod. Properties: `color` (default null, which uses the color of the rod), `width` (default 8, the size away from the rod), `height` (default 10, the size along the rod). This is the default.
 
 ### BarTouchData ([read about touch handling](handle_touches.md))
 <!-- api:BarTouchData -->

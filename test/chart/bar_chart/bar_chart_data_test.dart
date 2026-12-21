@@ -145,5 +145,122 @@ void main() {
       expect(barChartData1 == barChartData14, false);
       expect(barChartData1 == barChartData15, false);
     });
+
+    test('BarChartRodIndicator equality test', () {
+      const indicator = BarChartRodIndicator(y: 4);
+      expect(indicator == const BarChartRodIndicator(y: 4), true);
+      expect(indicator == indicator.copyWith(y: 5), false);
+      expect(
+        indicator == indicator.copyWith(side: BarChartRodIndicatorSide.left),
+        false,
+      );
+      expect(indicator == indicator.copyWith(offset: 2), false);
+      expect(
+        indicator ==
+            indicator.copyWith(
+              painter: const BarChartRodPointerPainter(color: Colors.red),
+            ),
+        false,
+      );
+      expect(
+        const BarChartRodPointerPainter() ==
+            const BarChartRodPointerPainter(width: 9),
+        false,
+      );
+      expect(
+        const BarChartRodPointerPainter() ==
+            const BarChartRodPointerPainter(height: 9),
+        false,
+      );
+    });
+
+    test('BarChartRodData equality with indicators', () {
+      final rod = BarChartRodData(toY: 4);
+      expect(rod.indicators, isEmpty);
+      final withIndicator = rod.copyWith(
+        indicators: const [BarChartRodIndicator(y: 6)],
+      );
+      expect(rod == withIndicator, false);
+      expect(
+        withIndicator ==
+            rod.copyWith(indicators: const [BarChartRodIndicator(y: 6)]),
+        true,
+      );
+    });
   });
+
+  group('BarChartRodIndicator lerp', () {
+    test('lerps the values and the painter', () {
+      const a = BarChartRodIndicator(
+        y: 2,
+        painter: BarChartRodPointerPainter(
+          color: Color(0xFF000000),
+          width: 4,
+          height: 12,
+        ),
+      );
+      const b = BarChartRodIndicator(
+        y: 6,
+        side: BarChartRodIndicatorSide.left,
+        offset: 4,
+        painter: BarChartRodPointerPainter(
+          color: Color(0xFF000000),
+          width: 10,
+          height: 20,
+        ),
+      );
+      expect(
+        BarChartRodIndicator.lerp(a, b, 0.5),
+        const BarChartRodIndicator(
+          y: 4,
+          side: BarChartRodIndicatorSide.left,
+          offset: 2,
+          painter: BarChartRodPointerPainter(
+            color: Color(0xFF000000),
+            width: 7,
+            height: 16,
+          ),
+        ),
+      );
+    });
+
+    test('returns the target painter for another painter type', () {
+      const other = _OtherIndicatorPainter();
+      expect(const BarChartRodPointerPainter().lerp(other, 0.3), other);
+    });
+
+    test('BarChartRodData.lerp lerps the indicators', () {
+      final a = BarChartRodData(
+        toY: 1,
+        indicators: const [BarChartRodIndicator(y: 2)],
+      );
+      final b = BarChartRodData(
+        toY: 1,
+        indicators: const [BarChartRodIndicator(y: 4)],
+      );
+      expect(
+        BarChartRodData.lerp(a, b, 0.5).indicators,
+        const [BarChartRodIndicator(y: 3)],
+      );
+    });
+  });
+}
+
+class _OtherIndicatorPainter extends BarChartRodIndicatorPainter {
+  const _OtherIndicatorPainter();
+
+  @override
+  void draw(
+    Canvas canvas,
+    Offset anchor,
+    BarChartRodIndicatorSide side,
+    BarChartRodData rod,
+  ) {}
+
+  @override
+  BarChartRodIndicatorPainter lerp(BarChartRodIndicatorPainter b, double t) =>
+      b;
+
+  @override
+  List<Object?> get props => [];
 }
