@@ -22,7 +22,7 @@ extension BarChartDataExtension on BarChartData {
 
     switch (alignment) {
       case BarChartAlignment.start:
-        var tempX = 0.0;
+        var tempX = groupsStartSpace;
         for (var i = 0; i < barGroups.length; i++) {
           final group = barGroups[i];
           groupsX[i] = tempX + group.width / 2;

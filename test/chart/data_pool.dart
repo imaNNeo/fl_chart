@@ -364,6 +364,10 @@ final BarChartData barChartData15 = barChartData1.copyWith(
   extraLinesData: extraLinesData2,
 );
 
+final BarChartData barChartData16 = barChartData1.copyWith(
+  groupsStartSpace: 30,
+);
+
 final BarChartData barChartData1Clone = barChartData1.copyWith(
   titlesData: MockData.flTitlesData1Clone,
   gridData: flGridData1Clone,

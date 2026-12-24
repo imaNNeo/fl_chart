@@ -144,6 +144,14 @@ void main() {
       expect(barChartData1 == barChartData13, false);
       expect(barChartData1 == barChartData14, false);
       expect(barChartData1 == barChartData15, false);
+      expect(barChartData1 == barChartData16, false);
+    });
+
+    test('BarChartData copyWith groupsStartSpace test', () {
+      final copiedData = barChartData1.copyWith(groupsStartSpace: 30);
+
+      expect(copiedData.groupsStartSpace, 30);
+      expect(barChartData1.groupsStartSpace, 0);
     });
   });
 }
