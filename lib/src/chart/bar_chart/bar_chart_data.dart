@@ -80,6 +80,9 @@ class BarChartData extends AxisChartData with Equatable {
 
   /// Apply space before the first [barGroups] when
   /// [alignment] is [BarChartAlignment.start].
+  ///
+  /// Ensure the available chart width is sufficient to accommodate
+  /// the additional space.
   final double groupsStartSpace;
 
   /// Arrange the [barGroups], see [BarChartAlignment].

@@ -616,9 +616,9 @@ void main() {
       expect(
         data
             .copyWith(
-          alignment: BarChartAlignment.center,
-          groupsStartSpace: 30,
-        )
+              alignment: BarChartAlignment.center,
+              groupsStartSpace: 30,
+            )
             .calculateGroupsX(viewSize.width),
         callWithAlignment(BarChartAlignment.center),
       );
