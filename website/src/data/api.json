@@ -213,6 +213,12 @@
         "description": "Apply space between the `barGroups`.\n\nIt is used only when `alignment` is [`BarChartAlignment.start`](#barchartalignment),\n[`BarChartAlignment.center`](#barchartalignment) or [`BarChartAlignment.end`](#barchartalignment) (the other\nalignments spread the groups in the free space)."
       },
       {
+        "name": "groupsStartSpace",
+        "type": "double?",
+        "defaultValue": "0",
+        "description": "Apply space before the first `barGroups` when\n`alignment` is [`BarChartAlignment.start`](#barchartalignment).\n\nEnsure the available chart width is sufficient to accommodate\nthe additional space."
+      },
+      {
         "name": "alignment",
         "type": "BarChartAlignment?",
         "defaultValue": "BarChartAlignment.spaceEvenly",

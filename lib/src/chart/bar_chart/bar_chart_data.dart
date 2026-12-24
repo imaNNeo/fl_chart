@@ -35,6 +35,7 @@ class BarChartData extends AxisChartData with Equatable {
   BarChartData({
     List<BarChartGroupData>? barGroups,
     double? groupsSpace,
+    double? groupsStartSpace,
     BarChartAlignment? alignment,
     FlTitlesData? titlesData,
     BarTouchData? barTouchData,
@@ -50,6 +51,7 @@ class BarChartData extends AxisChartData with Equatable {
     this.errorIndicatorData = const FlErrorIndicatorData(),
   })  : barGroups = barGroups ?? const [],
         groupsSpace = groupsSpace ?? 16,
+        groupsStartSpace = groupsStartSpace ?? 0,
         alignment = alignment ?? BarChartAlignment.spaceEvenly,
         barTouchData = barTouchData ?? const BarTouchData(),
         super(
@@ -76,6 +78,13 @@ class BarChartData extends AxisChartData with Equatable {
   /// alignments spread the groups in the free space).
   final double groupsSpace;
 
+  /// Apply space before the first [barGroups] when
+  /// [alignment] is [BarChartAlignment.start].
+  ///
+  /// Ensure the available chart width is sufficient to accommodate
+  /// the additional space.
+  final double groupsStartSpace;
+
   /// Arrange the [barGroups], see [BarChartAlignment].
   final BarChartAlignment alignment;
 
@@ -92,6 +101,7 @@ class BarChartData extends AxisChartData with Equatable {
   BarChartData copyWith({
     List<BarChartGroupData>? barGroups,
     double? groupsSpace,
+    double? groupsStartSpace,
     BarChartAlignment? alignment,
     FlTitlesData? titlesData,
     RangeAnnotations? rangeAnnotations,
@@ -110,6 +120,7 @@ class BarChartData extends AxisChartData with Equatable {
       BarChartData(
         barGroups: barGroups ?? this.barGroups,
         groupsSpace: groupsSpace ?? this.groupsSpace,
+        groupsStartSpace: groupsStartSpace ?? this.groupsStartSpace,
         alignment: alignment ?? this.alignment,
         titlesData: titlesData ?? this.titlesData,
         rangeAnnotations: rangeAnnotations ?? this.rangeAnnotations,
@@ -132,6 +143,11 @@ class BarChartData extends AxisChartData with Equatable {
       return BarChartData(
         barGroups: lerpBarChartGroupDataList(a.barGroups, b.barGroups, t),
         groupsSpace: lerpDouble(a.groupsSpace, b.groupsSpace, t),
+        groupsStartSpace: lerpDouble(
+          a.groupsStartSpace,
+          b.groupsStartSpace,
+          t,
+        ),
         alignment: b.alignment,
         titlesData: FlTitlesData.lerp(a.titlesData, b.titlesData, t),
         rangeAnnotations:
@@ -162,6 +178,7 @@ class BarChartData extends AxisChartData with Equatable {
   List<Object?> get props => [
         barGroups,
         groupsSpace,
+        groupsStartSpace,
         alignment,
         titlesData,
         barTouchData,

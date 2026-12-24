@@ -613,7 +613,25 @@ void main() {
       }
 
       expect(callWithAlignment(BarChartAlignment.center), [50, 92.5, 142.5]);
+      expect(
+        data
+            .copyWith(
+              alignment: BarChartAlignment.center,
+              groupsStartSpace: 30,
+            )
+            .calculateGroupsX(viewSize.width),
+        callWithAlignment(BarChartAlignment.center),
+      );
       expect(callWithAlignment(BarChartAlignment.start), [20, 62.5, 112.5]);
+      expect(
+        data
+            .copyWith(
+              alignment: BarChartAlignment.start,
+              groupsStartSpace: 30,
+            )
+            .calculateGroupsX(viewSize.width),
+        [50, 92.5, 142.5],
+      );
       expect(callWithAlignment(BarChartAlignment.end), [80.0, 122.5, 172.5]);
       expect(
         callWithAlignment(BarChartAlignment.spaceEvenly),

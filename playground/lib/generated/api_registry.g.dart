@@ -212,6 +212,13 @@ final apiRegistry = <String, ClassSpec>{
         defaultCode: '16',
       ),
       PropertySpec(
+        name: 'groupsStartSpace',
+        type: 'double?',
+        kind: PropertyKind.decimal,
+        isNullable: true,
+        defaultCode: '0',
+      ),
+      PropertySpec(
         name: 'alignment',
         type: 'BarChartAlignment?',
         kind: PropertyKind.enumeration,
@@ -3795,6 +3802,7 @@ Object? _readBarChartData(Object instance, String property) {
   return switch (property) {
     'barGroups' => o.barGroups,
     'groupsSpace' => o.groupsSpace,
+    'groupsStartSpace' => o.groupsStartSpace,
     'alignment' => o.alignment,
     'titlesData' => o.titlesData,
     'barTouchData' => o.barTouchData,
@@ -3821,6 +3829,11 @@ BarChartData _copyBarChartData(Object instance, Map<String, Object?> values) {
       o.barGroups,
     ),
     groupsSpace: _value<double?>(values, 'groupsSpace', o.groupsSpace),
+    groupsStartSpace: _value<double?>(
+      values,
+      'groupsStartSpace',
+      o.groupsStartSpace,
+    ),
     alignment: _value<BarChartAlignment?>(values, 'alignment', o.alignment),
     titlesData: _value<FlTitlesData?>(values, 'titlesData', o.titlesData),
     barTouchData: _value<BarTouchData?>(values, 'barTouchData', o.barTouchData),
