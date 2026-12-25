@@ -729,6 +729,58 @@ void main() {
       expect(drawPathResults[7]['paint_stroke'], 1);
       expect(drawPathResults[7]['paint_style'], PaintingStyle.stroke);
     });
+
+    test('does not leak the fill of a dataSet into the next one', () {
+      const viewSize = Size(400, 300);
+
+      RadarDataSet dataSet({Color? fillColor, Gradient? fillGradient}) =>
+          RadarDataSet(
+            dataEntries: [
+              const RadarEntry(value: 1),
+              const RadarEntry(value: 2),
+              const RadarEntry(value: 3),
+            ],
+            fillColor: fillColor,
+            fillGradient: fillGradient,
+          );
+
+      final data = RadarChartData(
+        dataSets: [
+          dataSet(fillColor: MockData.color1.withValues(alpha: 0.2)),
+          dataSet(fillGradient: MockData.gradient1),
+          dataSet(fillColor: MockData.color2),
+        ],
+      );
+
+      final radarChartPainter = RadarChartPainter();
+      final holder =
+          PaintHolder<RadarChartData>(data, data, TextScaler.noScaling);
+
+      final mockCanvasWrapper = MockCanvasWrapper();
+      when(mockCanvasWrapper.size).thenAnswer((realInvocation) => viewSize);
+      when(mockCanvasWrapper.canvas).thenReturn(MockCanvas());
+
+      final fills = <({Color color, Shader? shader})>[];
+      when(mockCanvasWrapper.drawPath(captureAny, captureAny))
+          .thenAnswer((inv) {
+        final paint = inv.positionalArguments[1] as Paint;
+        if (paint.style == PaintingStyle.fill) {
+          fills.add((color: paint.color, shader: paint.shader));
+        }
+      });
+
+      radarChartPainter.drawDataSets(mockCanvasWrapper, holder);
+
+      expect(fills.length, 3);
+      expect(fills[0].shader, isNull);
+
+      // The opacity of the paint also applies to its shader.
+      expect(fills[1].shader, isNotNull);
+      expect(fills[1].color.a, 1);
+
+      expect(fills[2].shader, isNull);
+      expect(fills[2].color, isSameColorAs(MockData.color2));
+    });
   });
 
   group('drawTitles()', () {
