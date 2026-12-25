@@ -134,8 +134,7 @@ class _LineChartState extends AnimatedWidgetBaseState<LineChart> {
     if (!event.isInterestedForInteractions ||
         touchResponse?.lineBarSpots == null ||
         touchResponse!.lineBarSpots!.isEmpty) {
-      if (_showingTouchedTooltips.isEmpty &&
-          _showingTouchedIndicators.isEmpty) {
+      if (_showingTouchedTooltips.isEmpty && _showingTouchedIndicators.isEmpty) {
         // Nothing is shown, so there is nothing to clear.
         return;
       }
@@ -153,8 +152,9 @@ class _LineChartState extends AnimatedWidgetBaseState<LineChart> {
     }
 
     setState(() {
-      final sortedLineSpots = List.of(touchResponse.lineBarSpots!)
-        ..sort((spot1, spot2) => spot2.y.compareTo(spot1.y));
+      final sortedLineSpots = widget.data.lineTouchData.touchTooltipSpotsSorter(
+        List<TouchLineBarSpot>.of(touchResponse.lineBarSpots!),
+      );
 
       _showingTouchedIndicators.clear();
       for (var i = 0; i < touchResponse.lineBarSpots!.length; i++) {
