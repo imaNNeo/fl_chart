@@ -2,6 +2,7 @@ import 'dart:math' show cos, min, pi, sin;
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:fl_chart/src/chart/base/base_chart/base_chart_painter.dart';
+import 'package:fl_chart/src/extensions/paint_extension.dart';
 import 'package:fl_chart/src/utils/canvas_wrapper.dart';
 import 'package:fl_chart/src/utils/utils.dart';
 import 'package:flutter/widgets.dart';
@@ -355,19 +356,13 @@ class RadarChartPainter extends BaseChartPainter<RadarChartData> {
 
     dataSetsPosition!.asMap().forEach((index, dataSetOffset) {
       final graph = data.dataSets[index];
-      // if fillGradient exists
-      if (graph.fillGradient != null) {
-        // Create the shader
-        final rect = Rect.fromCircle(center: centerOffset, radius: radius);
-        _graphPaint
-          ..shader = graph.fillGradient!.createShader(rect)
-          ..style = PaintingStyle.fill;
-      } else {
-        // else solid fill color
-        _graphPaint
-          ..color = graph.fillColor
-          ..style = PaintingStyle.fill;
-      }
+      _graphPaint
+        ..setColorOrGradient(
+          graph.fillColor,
+          graph.fillGradient,
+          Rect.fromCircle(center: centerOffset, radius: radius),
+        )
+        ..style = PaintingStyle.fill;
       _graphBorderPaint
         ..color = graph.borderColor
         ..style = PaintingStyle.stroke
