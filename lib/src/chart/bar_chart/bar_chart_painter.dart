@@ -59,9 +59,11 @@ class BarChartPainter extends AxisChartPainter<BarChartData> {
 
     super.paint(context, canvasWrapper, holder);
     final data = holder.data;
-    final targetData = holder.targetData;
 
     if (data.barGroups.isEmpty) {
+      if (holder.chartVirtualRect != null) {
+        canvasWrapper.restore();
+      }
       return;
     }
 
@@ -104,6 +106,20 @@ class BarChartPainter extends AxisChartPainter<BarChartData> {
       canvasWrapper.restore();
     }
 
+    if (holder.paintTooltips) {
+      drawTouchTooltips(context, canvasWrapper, holder);
+    }
+  }
+
+  /// Draws the tooltips of all rods that show one, it needs the positions that
+  /// [paint] calculates.
+  void drawTouchTooltips(
+    BuildContext context,
+    CanvasWrapper canvasWrapper,
+    PaintHolder<BarChartData> holder,
+  ) {
+    final data = holder.data;
+    final targetData = holder.targetData;
     for (var i = 0; i < data.barGroups.length; i++) {
       final barGroup = data.barGroups[i];
       for (var j = 0; j < barGroup.barRods.length; j++) {

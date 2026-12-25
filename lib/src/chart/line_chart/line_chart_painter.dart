@@ -168,7 +168,18 @@ class LineChartPainter extends AxisChartPainter<LineChartData> {
       );
     }
 
-    // Draw touch tooltip on most top spot
+    if (holder.paintTooltips) {
+      drawTouchTooltips(context, canvasWrapper, holder);
+    }
+  }
+
+  /// Draws each touch tooltip on its most top spot
+  void drawTouchTooltips(
+    BuildContext context,
+    CanvasWrapper canvasWrapper,
+    PaintHolder<LineChartData> holder,
+  ) {
+    final data = holder.data;
     for (var i = 0; i < data.showingTooltipIndicators.length; i++) {
       var tooltipSpots = data.showingTooltipIndicators[i];
 

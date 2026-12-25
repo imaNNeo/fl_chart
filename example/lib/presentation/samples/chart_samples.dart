@@ -13,6 +13,7 @@ import 'bar/bar_chart_sample6.dart';
 import 'bar/bar_chart_sample7.dart';
 import 'bar/bar_chart_sample8.dart';
 import 'chart_sample.dart';
+import 'combined/combined_chart_sample1.dart';
 import 'gauge/gauge_chart_sample2.dart';
 import 'line/line_chart_sample1.dart';
 import 'line/line_chart_sample10.dart';
@@ -83,6 +84,9 @@ class ChartSamples {
       GaugeChartSample(2, (context) => const GaugeChartSample2()),
       GaugeChartSample(3, (context) => const GaugeChartSample3()),
       GaugeChartSample(4, (context) => const GaugeChartSample4()),
+    ],
+    ChartType.combined: [
+      CombinedChartSample(1, (context) => const CombinedChartSample1()),
     ],
   };
 }

@@ -17,6 +17,8 @@ class AppAssets {
         return 'assets/icons/ic_candle_chart.svg';
       case ChartType.gauge:
         return 'assets/icons/ic_gauge_chart.svg';
+      case ChartType.combined:
+        return 'assets/icons/ic_combined_chart.svg';
     }
   }
 

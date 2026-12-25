@@ -68,6 +68,33 @@ void main() {
       );
     }
 
+    test('places the groups at their x when there is an x range', () {
+      BarChartGroupData group(int x) => BarChartGroupData(x: x);
+      final data = BarChartData(
+        barGroups: [group(1), group(2), group(6)],
+        xRange: (0, 10),
+      );
+
+      expect(data.calculateGroupsX(200), [20.0, 40.0, 120.0]);
+      for (final alignment in BarChartAlignment.values) {
+        expect(
+          data.copyWith(alignment: alignment).calculateGroupsX(200),
+          [20.0, 40.0, 120.0],
+        );
+      }
+      expect(data.copyWith(xRange: (-10, 10)).calculateGroupsX(200), [
+        110.0,
+        120.0,
+        160.0,
+      ]);
+      expect(
+        data
+            .lerp(data, data.copyWith(xRange: (-10, 10)), 0.5)
+            .calculateGroupsX(150),
+        [60.0, 70.0, 110.0],
+      );
+    });
+
     test('Throws Assertion error when barGroups is empty', () {
       expect(
         () => MockData.barChartData1

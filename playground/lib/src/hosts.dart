@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'hosts/bar.dart';
 import 'hosts/base.dart';
 import 'hosts/candlestick.dart';
+import 'hosts/combined.dart';
 import 'hosts/gauge.dart';
 import 'hosts/line.dart';
 import 'hosts/pie.dart';
@@ -31,4 +32,5 @@ final hosts = <String, Host>{
   ...radarHosts,
   ...candlestickHosts,
   ...gaugeHosts,
+  ...combinedHosts,
 };

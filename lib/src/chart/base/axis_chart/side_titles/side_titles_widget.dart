@@ -1,6 +1,7 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:fl_chart/src/chart/base/axis_chart/axis_chart_helper.dart';
 import 'package:fl_chart/src/chart/base/axis_chart/side_titles/side_titles_flex.dart';
+import 'package:fl_chart/src/chart/combined_axis_chart/combined_axis_chart_helper.dart';
 import 'package:fl_chart/src/extensions/bar_chart_data_extension.dart';
 import 'package:fl_chart/src/extensions/edge_insets_extension.dart';
 import 'package:fl_chart/src/extensions/fl_border_data_extension.dart';
@@ -132,6 +133,28 @@ class _SideTitlesWidgetState extends State<SideTitlesWidget> {
     };
   }
 
+  /// The bars of a [CombinedAxisChart] have titles like in a [BarChart],
+  /// unless there is an interval.
+  List<double>? _getBarGroupsX(double axisMin, double axisMax) {
+    final data = widget.axisChartData;
+    if (isVertical ||
+        data is! CombinedAxisChartData ||
+        sideTitles.interval != null) {
+      return null;
+    }
+    final groupsX = CombinedAxisChartHelper().calculateBarGroupsX(data.charts);
+    if (groupsX.isEmpty) {
+      return null;
+    }
+    return groupsX
+        .where(
+          (x) =>
+              (sideTitles.minIncluded ? x >= axisMin : x > axisMin) &&
+              (sideTitles.maxIncluded ? x <= axisMax : x < axisMax),
+        )
+        .toList();
+  }
+
   List<AxisSideTitleWidgetHolder> makeWidgets(
     double axisViewSize,
     double axisMin,
@@ -158,14 +181,15 @@ class _SideTitlesWidgetState extends State<SideTitlesWidget> {
         return AxisSideTitleMetaData(xValue.toDouble(), adjustedLocation);
       }).toList();
     } else {
-      final axisValues = AxisChartHelper().iterateThroughAxis(
-        min: axisMin,
-        max: axisMax,
-        minIncluded: sideTitles.minIncluded,
-        maxIncluded: sideTitles.maxIncluded,
-        baseLine: axisBaseLine,
-        interval: interval,
-      );
+      final axisValues = _getBarGroupsX(axisMin, axisMax) ??
+          AxisChartHelper().iterateThroughAxis(
+            min: axisMin,
+            max: axisMax,
+            minIncluded: sideTitles.minIncluded,
+            maxIncluded: sideTitles.maxIncluded,
+            baseLine: axisBaseLine,
+            interval: interval,
+          );
       axisPositions = axisValues.map((axisValue) {
         final axisDiff = axisMax - axisMin;
         var portion = 0.0;

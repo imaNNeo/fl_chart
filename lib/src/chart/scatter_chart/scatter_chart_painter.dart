@@ -48,7 +48,9 @@ class ScatterChartPainter extends AxisChartPainter<ScatterChartData> {
       canvasWrapper.restore();
     }
 
-    drawTouchTooltips(context, canvasWrapper, holder);
+    if (holder.paintTooltips) {
+      drawTouchTooltips(context, canvasWrapper, holder);
+    }
   }
 
   @visibleForTesting
@@ -252,7 +254,6 @@ class ScatterChartPainter extends AxisChartPainter<ScatterChartData> {
     }
   }
 
-  @visibleForTesting
   void drawTouchTooltips(
     BuildContext context,
     CanvasWrapper canvasWrapper,
