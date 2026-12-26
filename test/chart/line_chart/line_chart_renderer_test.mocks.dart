@@ -1376,6 +1376,24 @@ class MockLineChartPainter extends _i1.Mock implements _i8.LineChartPainter {
       );
 
   @override
+  void drawTouchTooltips(
+    _i5.BuildContext? context,
+    _i9.CanvasWrapper? canvasWrapper,
+    _i10.PaintHolder<_i11.LineChartData>? holder,
+  ) =>
+      super.noSuchMethod(
+        Invocation.method(
+          #drawTouchTooltips,
+          [
+            context,
+            canvasWrapper,
+            holder,
+          ],
+        ),
+        returnValueForMissingStub: null,
+      );
+
+  @override
   void clipToBorder(
     _i9.CanvasWrapper? canvasWrapper,
     _i10.PaintHolder<_i11.LineChartData>? holder,

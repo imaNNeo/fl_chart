@@ -3,8 +3,10 @@ import 'package:fl_chart/src/chart/bar_chart/bar_chart_data.dart';
 import 'package:fl_chart/src/chart/bar_chart/bar_chart_renderer.dart';
 import 'package:fl_chart/src/chart/base/axis_chart/axis_chart_data.dart';
 import 'package:fl_chart/src/chart/base/axis_chart/axis_chart_scaffold_widget.dart';
+import 'package:fl_chart/src/chart/base/axis_chart/axis_chart_widgets.dart';
 import 'package:fl_chart/src/chart/base/axis_chart/scale_axis.dart';
 import 'package:fl_chart/src/chart/base/axis_chart/transformation_config.dart';
+import 'package:fl_chart/src/chart/base/base_chart/fl_touch_event.dart';
 import 'package:fl_chart/src/extensions/bar_chart_data_extension.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -1078,6 +1080,104 @@ void main() {
         await tester.pump();
         expect(leaf(), same(clearedLeaf));
       });
+    });
+
+    testWidgets('draws and touches the groups at their x in an x range',
+        (tester) async {
+      int? touchedX;
+      final chartKey = UniqueKey();
+      await tester.pumpWidget(
+        createTestWidget(
+          chart: BarChart(
+            BarChartData(
+              xRange: (0, 10),
+              barGroups: [
+                for (final x in [1, 2, 6])
+                  BarChartGroupData(x: x, barRods: [BarChartRodData(toY: 10)]),
+              ],
+              barTouchData: BarTouchData(
+                touchCallback: (event, response) {
+                  if (event is FlTapUpEvent) {
+                    touchedX = response?.spot?.touchedBarGroup.x;
+                  }
+                },
+              ),
+            ),
+            chartRendererKey: chartKey,
+          ),
+        ),
+      );
+
+      final rect = tester.getRect(find.byKey(chartKey));
+      double pixelX(int x) => rect.left + rect.width * x / 10;
+      for (final x in [1, 2, 6]) {
+        expect(
+          tester
+              .getCenter(
+                find.descendant(
+                  of: find.byWidgetPredicate(
+                    (widget) =>
+                        widget is SideTitleWidget &&
+                        widget.meta.axisSide == AxisSide.bottom,
+                  ),
+                  matching: find.text('$x'),
+                ),
+              )
+              .dx,
+          moreOrLessEquals(pixelX(x), epsilon: 0.5),
+        );
+        await tester.tapAt(Offset(pixelX(x), rect.center.dy));
+        await tester.pumpAndSettle();
+        expect(touchedX, x);
+      }
+    });
+
+    testWidgets('scales the groups in an x range with every alignment',
+        (tester) async {
+      for (final alignment in BarChartAlignment.values) {
+        final controller = TransformationController(
+          Matrix4.identity()..scaleByDouble(2, 2, 2, 1),
+        );
+        addTearDown(controller.dispose);
+        final chartKey = UniqueKey();
+        await tester.pumpWidget(
+          createTestWidget(
+            chart: BarChart(
+              BarChartData(
+                xRange: (0, 10),
+                alignment: alignment,
+                barGroups: [
+                  for (final x in [1, 2, 6])
+                    BarChartGroupData(x: x, barRods: [BarChartRodData(toY: 1)]),
+                ],
+              ),
+              chartRendererKey: chartKey,
+              transformationConfig: FlTransformationConfig(
+                scaleAxis: FlScaleAxis.horizontal,
+                transformationController: controller,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final rect = tester.getRect(find.byKey(chartKey));
+        expect(
+          tester
+              .getCenter(
+                find.descendant(
+                  of: find.byWidgetPredicate(
+                    (widget) =>
+                        widget is SideTitleWidget &&
+                        widget.meta.axisSide == AxisSide.bottom,
+                  ),
+                  matching: find.text('2'),
+                ),
+              )
+              .dx,
+          moreOrLessEquals(rect.left + rect.width * 2 / 10 * 2, epsilon: 0.5),
+        );
+      }
     });
   });
 }

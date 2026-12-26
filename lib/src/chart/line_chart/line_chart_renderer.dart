@@ -103,8 +103,13 @@ class RenderLineChart extends RenderBaseChart<LineTouchResponse> {
   @visibleForTesting
   LineChartPainter painter = LineChartPainter();
 
-  PaintHolder<LineChartData> get paintHolder =>
-      PaintHolder(data, targetData, textScaler, chartVirtualRect);
+  PaintHolder<LineChartData> get paintHolder => PaintHolder(
+        data,
+        targetData,
+        textScaler,
+        chartVirtualRect,
+        !tooltipsPaintedByParent,
+      );
 
   @override
   void paint(PaintingContext context, Offset offset) {
@@ -112,6 +117,19 @@ class RenderLineChart extends RenderBaseChart<LineTouchResponse> {
       ..save()
       ..translate(offset.dx, offset.dy);
     painter.paint(
+      buildContext,
+      CanvasWrapper(canvas, mockTestSize ?? size),
+      paintHolder,
+    );
+    canvas.restore();
+  }
+
+  @override
+  void paintTooltips(PaintingContext context, Offset offset) {
+    final canvas = context.canvas
+      ..save()
+      ..translate(offset.dx, offset.dy);
+    painter.drawTouchTooltips(
       buildContext,
       CanvasWrapper(canvas, mockTestSize ?? size),
       paintHolder,

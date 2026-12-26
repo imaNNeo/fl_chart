@@ -26,14 +26,15 @@ class BarChart extends ImplicitlyAnimatedWidget {
     Curve curve = Curves.linear,
     this.transformationConfig = const FlTransformationConfig(),
   })  : assert(
-          switch (data.alignment) {
-            BarChartAlignment.center ||
-            BarChartAlignment.end ||
-            BarChartAlignment.start =>
-              transformationConfig.scaleAxis != FlScaleAxis.horizontal &&
-                  transformationConfig.scaleAxis != FlScaleAxis.free,
-            _ => true,
-          },
+          data.xRange != null ||
+              switch (data.alignment) {
+                BarChartAlignment.center ||
+                BarChartAlignment.end ||
+                BarChartAlignment.start =>
+                  transformationConfig.scaleAxis != FlScaleAxis.horizontal &&
+                      transformationConfig.scaleAxis != FlScaleAxis.free,
+                _ => true,
+              },
           'Can not scale horizontally when BarChartAlignment is center, '
           'end or start',
         ),

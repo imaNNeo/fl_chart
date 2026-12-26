@@ -23,6 +23,7 @@ When you change the chart's state, it animates to the new state internally (usin
 |alignment|`BarChartAlignment?`|`BarChartAlignment.spaceEvenly`|Arrange the `barGroups`, see [`BarChartAlignment`](#barchartalignment).|
 |titlesData|`FlTitlesData?`|`const FlTitlesData(topTitles: AxisTitles())`|Holds data to draw the titles around the chart, see [`FlTitlesData`](base_chart.md#fltitlesdata).|
 |barTouchData|`BarTouchData?`|`const BarTouchData()`|Handles touch behaviors and responses.|
+|xRange|`(double, double)?`|`null`|The first and the last x value of the chart. If you provide it, each group is drawn at its [`BarChartGroupData.x`](#barchartgroupdata), and `alignment` and `groupsSpace` are not used.|
 |maxY|`double?`||Maximum y value of the chart. If you don't provide it, it is calculated from the chart's data (providing it is more performant).|
 |minY|`double?`||Minimum y value of the chart. If you don't provide it, it is calculated from the chart's data (providing it is more performant).|
 |baselineY|`double?`|`0`|The y value that the horizontal grid lines and the titles are aligned to, they are drawn at every `baselineY + n * interval`.|
@@ -39,7 +40,7 @@ When you change the chart's state, it animates to the new state internally (usin
 <!-- api:BarChartGroupData -->
 |Property|Type|Default|Description|
 |:-------|:---|:------|:----------|
-|x|`int`|required|Order along the x axis in which titles, and titles only, will be shown.<br><br>Note `x` does not reorder bars from `barRods`; instead, it gets the title in `x` position through [`SideTitles.getTitlesWidget`](base_chart.md#sidetitles) function.|
+|x|`int`|required|Order along the x axis in which titles, and titles only, will be shown.<br><br>Note `x` does not reorder bars from `barRods`; instead, it gets the title in `x` position through [`SideTitles.getTitlesWidget`](base_chart.md#sidetitles) function.<br><br>If [`BarChartData.xRange`](#barchartdata) is provided, the group is drawn at `x`.|
 |groupVertically|`bool?`|`false`|If set true, it will show bars below/above each other. Otherwise, it will show bars beside each other.|
 |barRods|`List<BarChartRodData>?`|`const []`|[`BarChart`](https://pub.dev/documentation/fl_chart/latest/fl_chart/BarChart-class.html) renders `barRods` that represents a rod (or a bar) in the bar chart.|
 |barsSpace|`double?`|`2`|[`BarChart`](https://pub.dev/documentation/fl_chart/latest/fl_chart/BarChart-class.html) applies `barsSpace` between `barRods` if `groupVertically` is false.|

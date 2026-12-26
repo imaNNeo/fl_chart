@@ -16,6 +16,23 @@ typedef ChartBuilder = Widget Function(
   Rect? chartVirtualRect,
 );
 
+/// Tells the charts below it that they share one [AxisChartScaffoldWidget],
+/// so they only build the chart itself.
+class SharedAxisChartScaffold extends InheritedWidget {
+  const SharedAxisChartScaffold({
+    super.key,
+    required this.chartVirtualRect,
+    required super.child,
+  });
+
+  /// The virtual rect of the shared scaffold, see [ChartBuilder].
+  final Rect? chartVirtualRect;
+
+  @override
+  bool updateShouldNotify(SharedAxisChartScaffold oldWidget) =>
+      chartVirtualRect != oldWidget.chartVirtualRect;
+}
+
 /// A scaffold to show a scalable axis-based chart
 ///
 /// It contains some placeholders to represent an axis-based chart.
@@ -310,6 +327,12 @@ class _AxisChartScaffoldWidgetState extends State<AxisChartScaffoldWidget> {
 
   @override
   Widget build(BuildContext context) {
+    final sharedScaffold =
+        context.dependOnInheritedWidgetOfExactType<SharedAxisChartScaffold>();
+    if (sharedScaffold != null) {
+      return widget.chartBuilder(context, sharedScaffold.chartVirtualRect);
+    }
+
     return LayoutBuilder(
       builder: (context, constraints) {
         return RotatedBox(

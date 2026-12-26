@@ -1366,6 +1366,24 @@ class MockBarChartPainter extends _i1.Mock implements _i8.BarChartPainter {
       );
 
   @override
+  void drawTouchTooltips(
+    _i5.BuildContext? context,
+    _i9.CanvasWrapper? canvasWrapper,
+    _i10.PaintHolder<_i11.BarChartData>? holder,
+  ) =>
+      super.noSuchMethod(
+        Invocation.method(
+          #drawTouchTooltips,
+          [
+            context,
+            canvasWrapper,
+            holder,
+          ],
+        ),
+        returnValueForMissingStub: null,
+      );
+
+  @override
   List<_i8.GroupBarsPosition> calculateGroupAndBarsPosition(
     _i2.Size? viewSize,
     List<double>? groupsX,

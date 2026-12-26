@@ -24,6 +24,7 @@ class PaintHolder<Data extends BaseChartData> {
     this.targetData,
     this.textScaler, [
     this.chartVirtualRect,
+    this.paintTooltips = true,
   ]);
 
   /// [data] is what we need to show frame by frame (it might be changed by an animator)
@@ -46,6 +47,9 @@ class PaintHolder<Data extends BaseChartData> {
   ///
   /// Null when not scaling or panning.
   final Rect? chartVirtualRect;
+
+  /// Whether to paint the tooltips together with the chart.
+  final bool paintTooltips;
 
   /// Returns the size of the chart that is actually being painted.
   ///

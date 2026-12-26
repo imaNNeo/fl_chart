@@ -52,3 +52,9 @@ class GaugeChartSample extends ChartSample {
   @override
   ChartType get type => ChartType.gauge;
 }
+
+class CombinedChartSample extends ChartSample {
+  CombinedChartSample(super.number, super.builder);
+  @override
+  ChartType get type => ChartType.combined;
+}

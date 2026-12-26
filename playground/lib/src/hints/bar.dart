@@ -49,6 +49,9 @@ final barHints = <String, PropertyHint>{
     max: 40,
     requires: {'alignment': BarChartAlignment.center},
   ),
+  'BarChartData.xRange': const PropertyHint(
+    presets: [Preset('(-1, 10)', (-1.0, 10.0))],
+  ),
   'BarChartData.maxY': const PropertyHint(min: 6, max: 12),
   'BarChartData.minY': const PropertyHint(min: -3, max: 0),
   'BarChartData.baselineY': const PropertyHint(min: 0, max: 1),
