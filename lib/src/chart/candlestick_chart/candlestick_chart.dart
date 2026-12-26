@@ -3,7 +3,7 @@ import 'package:fl_chart/src/chart/base/axis_chart/axis_chart_scaffold_widget.da
 import 'package:fl_chart/src/chart/candlestick_chart/candlestick_chart_renderer.dart';
 // Reads the app's Material theme for the default touch indicator color.
 // TODO(imaNNeo): Drop it when package:flutter/material.dart is removed from Flutter.
-// ignore: deprecated_member_use
+// ignore: deprecated_member_use, migrate_design_widgets
 import 'package:flutter/material.dart' show Theme;
 import 'package:flutter/widgets.dart';
 
