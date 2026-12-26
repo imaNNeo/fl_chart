@@ -42,7 +42,9 @@ class CandlestickChartPainter extends AxisChartPainter<CandlestickChartData> {
       canvasWrapper.restore();
     }
 
-    drawTouchTooltips(context, canvasWrapper, holder);
+    if (holder.paintTooltips) {
+      drawTouchTooltips(context, canvasWrapper, holder);
+    }
   }
 
   @visibleForTesting
@@ -118,7 +120,6 @@ class CandlestickChartPainter extends AxisChartPainter<CandlestickChartData> {
     }
   }
 
-  @visibleForTesting
   void drawTouchTooltips(
     BuildContext context,
     CanvasWrapper canvasWrapper,

@@ -108,8 +108,13 @@ class RenderScatterChart extends RenderBaseChart<ScatterTouchResponse> {
   @visibleForTesting
   ScatterChartPainter painter = ScatterChartPainter();
 
-  PaintHolder<ScatterChartData> get paintHolder =>
-      PaintHolder(data, targetData, textScaler, chartVirtualRect);
+  PaintHolder<ScatterChartData> get paintHolder => PaintHolder(
+        data,
+        targetData,
+        textScaler,
+        chartVirtualRect,
+        !tooltipsPaintedByParent,
+      );
 
   @override
   void paint(PaintingContext context, Offset offset) {
@@ -117,6 +122,19 @@ class RenderScatterChart extends RenderBaseChart<ScatterTouchResponse> {
       ..save()
       ..translate(offset.dx, offset.dy);
     painter.paint(
+      buildContext,
+      CanvasWrapper(canvas, mockTestSize ?? size),
+      paintHolder,
+    );
+    canvas.restore();
+  }
+
+  @override
+  void paintTooltips(PaintingContext context, Offset offset) {
+    final canvas = context.canvas
+      ..save()
+      ..translate(offset.dx, offset.dy);
+    painter.drawTouchTooltips(
       buildContext,
       CanvasWrapper(canvas, mockTestSize ?? size),
       paintHolder,

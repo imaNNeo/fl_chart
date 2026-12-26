@@ -16,6 +16,8 @@ Click and learn more about them.
 
 - [GaugeChart](gauge_chart.md)
 
+- [CombinedAxisChart](combined_chart.md)
+
 -----------
 
 - [Migration Guides](migration_guides/INDEX.md)

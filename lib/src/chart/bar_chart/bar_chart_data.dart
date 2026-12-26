@@ -38,6 +38,7 @@ class BarChartData extends AxisChartData with Equatable {
     BarChartAlignment? alignment,
     FlTitlesData? titlesData,
     BarTouchData? barTouchData,
+    this.xRange,
     double? maxY,
     double? minY,
     super.baselineY,
@@ -60,8 +61,8 @@ class BarChartData extends AxisChartData with Equatable {
           gridData: gridData ?? const FlGridData(),
           rangeAnnotations: rangeAnnotations ?? const RangeAnnotations(),
           extraLinesData: extraLinesData ?? const ExtraLinesData(),
-          minX: 0,
-          maxX: 1,
+          minX: xRange?.$1 ?? 0,
+          maxX: xRange?.$2 ?? 1,
           maxY: maxY ?? double.nan,
           minY: minY ?? double.nan,
         );
@@ -78,6 +79,11 @@ class BarChartData extends AxisChartData with Equatable {
 
   /// Arrange the [barGroups], see [BarChartAlignment].
   final BarChartAlignment alignment;
+
+  /// The first and the last x value of the chart. If you provide it, each group
+  /// is drawn at its [BarChartGroupData.x], and [alignment] and [groupsSpace]
+  /// are not used.
+  final (double, double)? xRange;
 
   /// Handles touch behaviors and responses.
   final BarTouchData barTouchData;
@@ -98,6 +104,7 @@ class BarChartData extends AxisChartData with Equatable {
     BarTouchData? barTouchData,
     FlGridData? gridData,
     FlBorderData? borderData,
+    (double, double)? xRange,
     double? maxY,
     double? minY,
     double? baselineY,
@@ -116,6 +123,7 @@ class BarChartData extends AxisChartData with Equatable {
         barTouchData: barTouchData ?? this.barTouchData,
         gridData: gridData ?? this.gridData,
         borderData: borderData ?? this.borderData,
+        xRange: xRange ?? this.xRange,
         maxY: maxY ?? this.maxY,
         minY: minY ?? this.minY,
         baselineY: baselineY ?? this.baselineY,
@@ -139,6 +147,13 @@ class BarChartData extends AxisChartData with Equatable {
         barTouchData: b.barTouchData,
         gridData: FlGridData.lerp(a.gridData, b.gridData, t),
         borderData: FlBorderData.lerp(a.borderData, b.borderData, t),
+        xRange: switch ((a.xRange, b.xRange)) {
+          (final a?, final b?) => (
+              lerpDouble(a.$1, b.$1, t)!,
+              lerpDouble(a.$2, b.$2, t)!,
+            ),
+          _ => b.xRange,
+        },
         maxY: lerpDouble(a.maxY, b.maxY, t),
         minY: lerpDouble(a.minY, b.minY, t),
         baselineY: lerpDouble(a.baselineY, b.baselineY, t),
@@ -165,6 +180,7 @@ class BarChartData extends AxisChartData with Equatable {
         alignment,
         titlesData,
         barTouchData,
+        xRange,
         maxY,
         minY,
         baselineY,
@@ -231,6 +247,8 @@ class BarChartGroupData with Equatable {
   ///
   /// Note [x] does not reorder bars from [barRods]; instead, it gets the title
   /// in [x] position through [SideTitles.getTitlesWidget] function.
+  ///
+  /// If [BarChartData.xRange] is provided, the group is drawn at [x].
   final int x;
 
   /// If set true, it will show bars below/above each other.

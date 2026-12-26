@@ -19,6 +19,7 @@ const sidebars = {
         'radar_chart',
         'candlestick_chart',
         'gauge_chart',
+        'combined_chart',
         'base_chart',
       ],
     },

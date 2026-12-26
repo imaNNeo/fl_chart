@@ -144,6 +144,17 @@ abstract class RenderBaseChart<R extends BaseTouchResponse> extends RenderBox
   @override
   bool hitTestSelf(Offset position) => true;
 
+  /// Whether the user listens to the touch events of this chart.
+  bool get hasTouchListener =>
+      _touchCallback != null || _mouseCursorResolver != null;
+
+  /// Whether the parent calls [paintTooltips], because it draws other charts
+  /// on top of this one. Otherwise [paint] draws the tooltips too.
+  bool tooltipsPaintedByParent = false;
+
+  /// Paints the tooltips of the chart, see [tooltipsPaintedByParent].
+  void paintTooltips(PaintingContext context, Offset offset) {}
+
   /// Feeds our gesture recognizers for handling events, we also handle [PointerHoverEvent] here.
   ///
   /// Our gesture recognizers are responsible for notifying us about happened gestures (such as tap, panMove, ...)
@@ -154,7 +165,7 @@ abstract class RenderBaseChart<R extends BaseTouchResponse> extends RenderBox
   @override
   void handleEvent(PointerEvent event, covariant BoxHitTestEntry entry) {
     assert(debugHandleEvent(event, entry));
-    if (_touchCallback == null && _mouseCursorResolver == null) {
+    if (!hasTouchListener) {
       return;
     }
     if (event is PointerDownEvent) {
@@ -178,12 +189,14 @@ abstract class RenderBaseChart<R extends BaseTouchResponse> extends RenderBox
   PointerExitEventListener? get onExit =>
       (event) => _notifyTouchEvent(FlPointerExitEvent(event));
 
+  void _notifyTouchEvent(FlTouchEvent event) => notifyTouchEvent(event);
+
   /// Invokes the [_touchCallback] to notify listeners of this [FlTouchEvent]
   ///
   /// We get a [BaseTouchResponse] using [getResponseAtLocation] for events which contains a localPosition.
   /// Then we invoke [_touchCallback] using the [event] and [response].
-  void _notifyTouchEvent(FlTouchEvent event) {
-    if (_touchCallback == null && _mouseCursorResolver == null) {
+  void notifyTouchEvent(FlTouchEvent event) {
+    if (!hasTouchListener) {
       return;
     }
     final localPosition = event.localPosition;

@@ -236,6 +236,13 @@ final apiRegistry = <String, ClassSpec>{
         defaultCode: 'const BarTouchData()',
       ),
       PropertySpec(
+        name: 'xRange',
+        type: '(double, double)?',
+        kind: PropertyKind.other,
+        isNullable: true,
+        defaultCode: 'null',
+      ),
+      PropertySpec(
         name: 'maxY',
         type: 'double?',
         kind: PropertyKind.decimal,
@@ -1159,6 +1166,118 @@ final apiRegistry = <String, ClassSpec>{
     ],
     read: _readCandlestickTouchTooltipData,
     copy: _copyCandlestickTouchTooltipData,
+  ),
+  'CombinedAxisChartData': ClassSpec(
+    name: 'CombinedAxisChartData',
+    properties: const [
+      PropertySpec(
+        name: 'charts',
+        type: 'List<AxisChartData>?',
+        kind: PropertyKind.other,
+        isNullable: true,
+        defaultCode: 'const []',
+      ),
+      PropertySpec(
+        name: 'titlesData',
+        type: 'FlTitlesData?',
+        kind: PropertyKind.nested,
+        isNullable: true,
+        nestedType: 'FlTitlesData',
+        defaultCode: 'const FlTitlesData(topTitles: AxisTitles())',
+      ),
+      PropertySpec(
+        name: 'gridData',
+        type: 'FlGridData?',
+        kind: PropertyKind.nested,
+        isNullable: true,
+        nestedType: 'FlGridData',
+        defaultCode: 'const FlGridData()',
+      ),
+      PropertySpec(
+        name: 'borderData',
+        type: 'FlBorderData?',
+        kind: PropertyKind.nested,
+        isNullable: true,
+        nestedType: 'FlBorderData',
+        defaultCode: 'FlBorderData()',
+      ),
+      PropertySpec(
+        name: 'rangeAnnotations',
+        type: 'RangeAnnotations?',
+        kind: PropertyKind.nested,
+        isNullable: true,
+        nestedType: 'RangeAnnotations',
+        defaultCode: 'const RangeAnnotations()',
+      ),
+      PropertySpec(
+        name: 'extraLinesData',
+        type: 'ExtraLinesData?',
+        kind: PropertyKind.nested,
+        isNullable: true,
+        nestedType: 'ExtraLinesData',
+        defaultCode: 'const ExtraLinesData()',
+      ),
+      PropertySpec(
+        name: 'minX',
+        type: 'double?',
+        kind: PropertyKind.decimal,
+        isNullable: true,
+      ),
+      PropertySpec(
+        name: 'maxX',
+        type: 'double?',
+        kind: PropertyKind.decimal,
+        isNullable: true,
+      ),
+      PropertySpec(
+        name: 'baselineX',
+        type: 'double?',
+        kind: PropertyKind.decimal,
+        isNullable: true,
+        defaultCode: '0',
+      ),
+      PropertySpec(
+        name: 'minY',
+        type: 'double?',
+        kind: PropertyKind.decimal,
+        isNullable: true,
+      ),
+      PropertySpec(
+        name: 'maxY',
+        type: 'double?',
+        kind: PropertyKind.decimal,
+        isNullable: true,
+      ),
+      PropertySpec(
+        name: 'baselineY',
+        type: 'double?',
+        kind: PropertyKind.decimal,
+        isNullable: true,
+        defaultCode: '0',
+      ),
+      PropertySpec(
+        name: 'clipData',
+        type: 'FlClipData?',
+        kind: PropertyKind.other,
+        isNullable: true,
+        defaultCode: 'const FlClipData.none()',
+      ),
+      PropertySpec(
+        name: 'backgroundColor',
+        type: 'Color?',
+        kind: PropertyKind.color,
+        isNullable: true,
+        defaultCode: 'Colors.transparent',
+      ),
+      PropertySpec(
+        name: 'rotationQuarterTurns',
+        type: 'int',
+        kind: PropertyKind.integer,
+        defaultCode: '0',
+      ),
+    ],
+    read: _readCombinedAxisChartData,
+    copy: _copyCombinedAxisChartData,
   ),
   'ExtraLinesData': ClassSpec(
     name: 'ExtraLinesData',
@@ -3798,6 +3917,7 @@ Object? _readBarChartData(Object instance, String property) {
     'alignment' => o.alignment,
     'titlesData' => o.titlesData,
     'barTouchData' => o.barTouchData,
+    'xRange' => o.xRange,
     'maxY' => o.maxY,
     'minY' => o.minY,
     'baselineY' => o.baselineY,
@@ -3824,6 +3944,7 @@ BarChartData _copyBarChartData(Object instance, Map<String, Object?> values) {
     alignment: _value<BarChartAlignment?>(values, 'alignment', o.alignment),
     titlesData: _value<FlTitlesData?>(values, 'titlesData', o.titlesData),
     barTouchData: _value<BarTouchData?>(values, 'barTouchData', o.barTouchData),
+    xRange: _value<(double, double)?>(values, 'xRange', o.xRange),
     maxY: _value<double?>(values, 'maxY', o.maxY),
     minY: _value<double?>(values, 'minY', o.minY),
     baselineY: _value<double?>(values, 'baselineY', o.baselineY),
@@ -4481,6 +4602,68 @@ CandlestickTouchTooltipData _copyCandlestickTouchTooltipData(
       values,
       'getTooltipColor',
       o.getTooltipColor,
+    ),
+  );
+}
+
+Object? _readCombinedAxisChartData(Object instance, String property) {
+  final o = instance as CombinedAxisChartData;
+  return switch (property) {
+    'charts' => o.charts,
+    'titlesData' => o.titlesData,
+    'gridData' => o.gridData,
+    'borderData' => o.borderData,
+    'rangeAnnotations' => o.rangeAnnotations,
+    'extraLinesData' => o.extraLinesData,
+    'minX' => o.minX,
+    'maxX' => o.maxX,
+    'baselineX' => o.baselineX,
+    'minY' => o.minY,
+    'maxY' => o.maxY,
+    'baselineY' => o.baselineY,
+    'clipData' => o.clipData,
+    'backgroundColor' => o.backgroundColor,
+    'rotationQuarterTurns' => o.rotationQuarterTurns,
+    _ => throw ArgumentError.value(property, 'property'),
+  };
+}
+
+CombinedAxisChartData _copyCombinedAxisChartData(
+  Object instance,
+  Map<String, Object?> values,
+) {
+  final o = instance as CombinedAxisChartData;
+  return CombinedAxisChartData(
+    charts: _value<List<AxisChartData>?>(values, 'charts', o.charts),
+    titlesData: _value<FlTitlesData?>(values, 'titlesData', o.titlesData),
+    gridData: _value<FlGridData?>(values, 'gridData', o.gridData),
+    borderData: _value<FlBorderData?>(values, 'borderData', o.borderData),
+    rangeAnnotations: _value<RangeAnnotations?>(
+      values,
+      'rangeAnnotations',
+      o.rangeAnnotations,
+    ),
+    extraLinesData: _value<ExtraLinesData?>(
+      values,
+      'extraLinesData',
+      o.extraLinesData,
+    ),
+    minX: _value<double?>(values, 'minX', o.minX),
+    maxX: _value<double?>(values, 'maxX', o.maxX),
+    baselineX: _value<double?>(values, 'baselineX', o.baselineX),
+    minY: _value<double?>(values, 'minY', o.minY),
+    maxY: _value<double?>(values, 'maxY', o.maxY),
+    baselineY: _value<double?>(values, 'baselineY', o.baselineY),
+    clipData: _value<FlClipData?>(values, 'clipData', o.clipData),
+    backgroundColor: _value<ui.Color?>(
+      values,
+      'backgroundColor',
+      o.backgroundColor,
+    ),
+    rotationQuarterTurns: _value<int>(
+      values,
+      'rotationQuarterTurns',
+      o.rotationQuarterTurns,
     ),
   );
 }

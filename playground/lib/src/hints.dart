@@ -1,6 +1,7 @@
 import 'hints/bar.dart';
 import 'hints/base.dart';
 import 'hints/candlestick.dart';
+import 'hints/combined.dart';
 import 'hints/gauge.dart';
 import 'hints/line.dart';
 import 'hints/pie.dart';
@@ -65,4 +66,5 @@ final hints = <String, PropertyHint>{
   ...radarHints,
   ...candlestickHints,
   ...gaugeHints,
+  ...combinedHints,
 };

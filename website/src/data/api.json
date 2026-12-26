@@ -231,6 +231,12 @@
         "description": "Handles touch behaviors and responses."
       },
       {
+        "name": "xRange",
+        "type": "(double, double)?",
+        "defaultValue": "null",
+        "description": "The first and the last x value of the chart. If you provide it, each group\nis drawn at its [`BarChartGroupData.x`](#barchartgroupdata), and `alignment` and `groupsSpace`\nare not used."
+      },
+      {
         "name": "maxY",
         "type": "double?",
         "description": "Maximum y value of the chart. If you don't provide it, it is calculated\nfrom the chart's data (providing it is more performant)."
@@ -298,7 +304,7 @@
         "name": "x",
         "type": "int",
         "required": true,
-        "description": "Order along the x axis in which titles, and titles only, will be shown.\n\nNote `x` does not reorder bars from `barRods`; instead, it gets the title\nin `x` position through [`SideTitles.getTitlesWidget`](base_chart.md#sidetitles) function."
+        "description": "Order along the x axis in which titles, and titles only, will be shown.\n\nNote `x` does not reorder bars from `barRods`; instead, it gets the title\nin `x` position through [`SideTitles.getTitlesWidget`](base_chart.md#sidetitles) function.\n\nIf [`BarChartData.xRange`](#barchartdata) is provided, the group is drawn at `x`."
       },
       {
         "name": "groupVertically",
@@ -1110,6 +1116,98 @@
         "name": "spotIndex",
         "type": "int",
         "description": "Touch happened on this spot index"
+      }
+    ]
+  },
+  "CombinedAxisChartData": {
+    "page": "combined_chart.md",
+    "mode": "constructor",
+    "members": [
+      {
+        "name": "charts",
+        "type": "List<AxisChartData>?",
+        "defaultValue": "const []",
+        "description": "The charts to draw, from the bottom to the top. You can use\n[`BarChartData`](bar_chart.md#barchartdata), [`LineChartData`](line_chart.md#linechartdata), [`ScatterChartData`](scatter_chart.md#scatterchartdata) and\n[`CandlestickChartData`](candlestick_chart.md#candlestickchartdata)."
+      },
+      {
+        "name": "titlesData",
+        "type": "FlTitlesData?",
+        "defaultValue": "const FlTitlesData(topTitles: AxisTitles())",
+        "description": "Holds data to draw the titles around the chart, see [`FlTitlesData`](base_chart.md#fltitlesdata)."
+      },
+      {
+        "name": "gridData",
+        "type": "FlGridData?",
+        "defaultValue": "const FlGridData()",
+        "description": "Holds data to draw the grid lines behind the chart, see [`FlGridData`](base_chart.md#flgriddata)."
+      },
+      {
+        "name": "borderData",
+        "type": "FlBorderData?",
+        "defaultValue": "FlBorderData()",
+        "description": "Holds data to draw the border around the chart, see [`FlBorderData`](base_chart.md#flborderdata)."
+      },
+      {
+        "name": "rangeAnnotations",
+        "type": "RangeAnnotations?",
+        "defaultValue": "const RangeAnnotations()",
+        "description": "Highlights some horizontal or vertical ranges behind the chart,\nsee [`RangeAnnotations`](base_chart.md#rangeannotations)."
+      },
+      {
+        "name": "extraLinesData",
+        "type": "ExtraLinesData?",
+        "defaultValue": "const ExtraLinesData()",
+        "description": "Extra horizontal or vertical lines to draw on the chart,\nsee [`ExtraLinesData`](base_chart.md#extralinesdata) (the bar chart only draws the horizontal ones)."
+      },
+      {
+        "name": "minX",
+        "type": "double?",
+        "description": "Minimum x value of the chart. If you don't provide it, it is calculated\nfrom the chart's data (providing it is more performant)."
+      },
+      {
+        "name": "maxX",
+        "type": "double?",
+        "description": "Maximum x value of the chart. If you don't provide it, it is calculated\nfrom the chart's data (providing it is more performant)."
+      },
+      {
+        "name": "baselineX",
+        "type": "double?",
+        "defaultValue": "0",
+        "description": "The x value that the vertical grid lines and the titles are aligned to,\nthey are drawn at every `baselineX + n * interval`."
+      },
+      {
+        "name": "minY",
+        "type": "double?",
+        "description": "Minimum y value of the chart. If you don't provide it, it is calculated\nfrom the chart's data (providing it is more performant)."
+      },
+      {
+        "name": "maxY",
+        "type": "double?",
+        "description": "Maximum y value of the chart. If you don't provide it, it is calculated\nfrom the chart's data (providing it is more performant)."
+      },
+      {
+        "name": "baselineY",
+        "type": "double?",
+        "defaultValue": "0",
+        "description": "The y value that the horizontal grid lines and the titles are aligned to,\nthey are drawn at every `baselineY + n * interval`."
+      },
+      {
+        "name": "clipData",
+        "type": "FlClipData?",
+        "defaultValue": "const FlClipData.none()",
+        "description": "Clips the chart to its border (prevents drawing outside of the border),\nsee [`FlClipData`](https://pub.dev/documentation/fl_chart/latest/fl_chart/FlClipData-class.html)."
+      },
+      {
+        "name": "backgroundColor",
+        "type": "Color?",
+        "defaultValue": "Colors.transparent",
+        "description": "A background color which is drawn behind the chart."
+      },
+      {
+        "name": "rotationQuarterTurns",
+        "type": "int",
+        "defaultValue": "0",
+        "description": "Rotates the chart 90 degrees (clockwise) in every quarter turn.\nIt works like the [`RotatedBox`](https://api.flutter.dev/flutter/widgets/RotatedBox-class.html) widget."
       }
     ]
   },

@@ -8,6 +8,8 @@ export 'src/chart/base/base_chart/base_chart_data.dart';
 export 'src/chart/base/base_chart/fl_touch_event.dart';
 export 'src/chart/candlestick_chart/candlestick_chart.dart';
 export 'src/chart/candlestick_chart/candlestick_chart_data.dart';
+export 'src/chart/combined_axis_chart/combined_axis_chart.dart';
+export 'src/chart/combined_axis_chart/combined_axis_chart_data.dart';
 export 'src/chart/gauge_chart/gauge_chart.dart';
 export 'src/chart/gauge_chart/gauge_chart_data.dart';
 export 'src/chart/line_chart/line_chart.dart';

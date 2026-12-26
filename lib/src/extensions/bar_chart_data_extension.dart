@@ -3,6 +3,11 @@ import 'package:fl_chart/src/chart/bar_chart/bar_chart_data.dart';
 extension BarChartDataExtension on BarChartData {
   List<double> calculateGroupsX(double viewWidth) {
     assert(barGroups.isNotEmpty);
+    if (xRange != null) {
+      final pixelsPerX = horizontalDiff == 0 ? 0 : viewWidth / horizontalDiff;
+      return barGroups.map((group) => (group.x - minX) * pixelsPerX).toList();
+    }
+
     final groupsX = List<double>.filled(barGroups.length, 0);
 
     var sumWidth =
