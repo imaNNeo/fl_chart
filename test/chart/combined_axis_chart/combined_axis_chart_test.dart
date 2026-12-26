@@ -716,6 +716,23 @@ void main() {
       await gesture.up();
     });
 
+    testWidgets('show a larger tooltip when the text size of the system grows',
+        (tester) async {
+      Future<Rect> tooltip() async => (await areasOf(tester, _halfGreenOnWhite))
+          .reduce((a, b) => a.expandToInclude(b));
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpChart(tester, touchable());
+
+      final gesture = await tester.startGesture(inChart(tester, 150, 150));
+      await tester.pump(kLongPressTimeout);
+      await tester.pumpAndSettle();
+      final before = await tooltip();
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      await tester.pumpAndSettle();
+      expect((await tooltip()).width, greaterThan(before.width * 1.5));
+      await gesture.up();
+    });
+
     testWidgets('use the long press duration of a chart', (tester) async {
       final data = touchable();
       final line = data.charts.last as LineChartData;
@@ -870,6 +887,41 @@ void main() {
       await pumpDot(const FlClipData.all()),
       await pumpDot(const FlClipData.none()),
     );
+  });
+
+  testWidgets('CombinedAxisChart scales its lines together with the charts',
+      (tester) async {
+    final controller = TransformationController();
+    addTearDown(controller.dispose);
+    await pumpChart(
+      tester,
+      onlyCharts([
+        bars([0, 1, 2], toY: 6),
+      ]).copyWith(
+        extraLinesData: ExtraLinesData(
+          extraLinesOnTop: false,
+          verticalLines: [VerticalLine(x: 1, color: _green, strokeWidth: 4)],
+        ),
+      ),
+      transformationConfig: FlTransformationConfig(
+        scaleAxis: FlScaleAxis.horizontal,
+        transformationController: controller,
+      ),
+    );
+    Future<double> expectLineAtBar() async {
+      final line = (await areasOf(tester, _green)).single.center.dx;
+      final bars = await areasOf(tester, _red);
+      expect(
+        bars.map((bar) => bar.center.dx),
+        contains(moreOrLessEquals(line, epsilon: 1)),
+      );
+      return line;
+    }
+
+    final before = await expectLineAtBar();
+    controller.value = Matrix4.diagonal3Values(1.5, 1, 1);
+    await tester.pumpAndSettle();
+    expect(await expectLineAtBar(), greaterThan(before + 50));
   });
 
   testWidgets('CombinedAxisChart clips the range annotations', (tester) async {
