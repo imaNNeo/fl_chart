@@ -10,14 +10,13 @@ import 'package:flutter/widgets.dart';
 
 /// Paints [PieChartData] in the canvas, it can be used in a [CustomPainter]
 class PieChartPainter extends BaseChartPainter<PieChartData> {
-  /// Paints [dataList] into canvas, it is the animating [PieChartData],
-  /// [targetData] is the animation's target and remains the same
-  /// during animation, then we should use it  when we need to show
-  /// tooltips or something like that, because [dataList] is changing constantly.
+  /// Creates a painter that draws [PieChartData].
   ///
-  /// [textScale] used for scaling texts inside the chart,
-  /// parent can use [MediaQuery.textScaleFactor] to respect
-  /// the system's font size.
+  /// The data comes from the [PaintHolder] passed to [paint]:
+  /// [PaintHolder.data] is the frame being drawn (it changes while an
+  /// animation runs), [PaintHolder.targetData] is the animation's target
+  /// (used for tooltips and touches), and [PaintHolder.textScaler] scales
+  /// the texts.
   PieChartPainter() : super() {
     _sectionPaint = Paint()..style = PaintingStyle.stroke;
 

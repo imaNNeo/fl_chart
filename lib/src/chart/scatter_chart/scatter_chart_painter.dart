@@ -7,14 +7,13 @@ import 'package:flutter/widgets.dart';
 
 /// Paints [ScatterChartData] in the canvas, it can be used in a [CustomPainter]
 class ScatterChartPainter extends AxisChartPainter<ScatterChartData> {
-  /// Paints [dataList] into canvas, it is the animating [ScatterChartData],
-  /// [targetData] is the animation's target and remains the same
-  /// during animation, then we should use it  when we need to show
-  /// tooltips or something like that, because [dataList] is changing constantly.
+  /// Creates a painter that draws [ScatterChartData].
   ///
-  /// [textScale] used for scaling texts inside the chart,
-  /// parent can use [MediaQuery.textScaleFactor] to respect
-  /// the system's font size.
+  /// The data comes from the [PaintHolder] passed to [paint]:
+  /// [PaintHolder.data] is the frame being drawn (it changes while an
+  /// animation runs), [PaintHolder.targetData] is the animation's target
+  /// (used for tooltips and touches), and [PaintHolder.textScaler] scales
+  /// the texts.
   ScatterChartPainter() : super() {
     _bgTouchTooltipPaint = Paint()
       ..style = PaintingStyle.fill

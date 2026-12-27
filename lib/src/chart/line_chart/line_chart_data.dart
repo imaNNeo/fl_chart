@@ -755,8 +755,9 @@ bool showAllSpotsBelowLine(FlSpot spot) => true;
 /// It should return a [Color] that needs to be used for drawing target.
 typedef GetDotColorCallback = Color Function(FlSpot, double, LineChartBarData);
 
-/// If there is one color in [LineChartBarData.mainColors], it returns that color,
-/// otherwise it returns the color along the gradient colors based on the [xPercentage].
+/// If [LineChartBarData.gradient] is a [LinearGradient], it returns the color
+/// along the gradient based on the [xPercentage]. Otherwise it returns the
+/// first color of the gradient, or [LineChartBarData.color].
 Color _defaultGetDotColor(FlSpot _, double xPercentage, LineChartBarData bar) {
   if (bar.gradient != null && bar.gradient is LinearGradient) {
     return lerpGradient(
@@ -768,8 +769,7 @@ Color _defaultGetDotColor(FlSpot _, double xPercentage, LineChartBarData bar) {
   return bar.gradient?.colors.first ?? bar.color ?? const Color(0xFF607D8B);
 }
 
-/// If there is one color in [LineChartBarData.mainColors], it returns that color in a darker mode,
-/// otherwise it returns the color along the gradient colors based on the [xPercentage] in a darker mode.
+/// Returns a darker version of the color that [_defaultGetDotColor] returns.
 Color _defaultGetDotStrokeColor(
   FlSpot spot,
   double xPercentage,
