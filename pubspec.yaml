@@ -7,8 +7,10 @@ issue_tracker: https://github.com/imaNNeo/fl_chart/issues
 documentation: https://flchart.dev/docs
 
 environment:
+  # Preserve the existing Dart language version and formatter style.
+  # The Flutter minimum and material_ui dependency enforce the effective SDK floor.
   sdk: ">=3.6.2 <4.0.0"
-  flutter: ">=3.27.4"
+  flutter: ">=3.47.0"
 
 funding:
   - https://github.com/sponsors/imaNNeo
@@ -18,6 +20,7 @@ dependencies:
   equatable: ">=2.1.0 <4.0.0"
   flutter:
     sdk: flutter
+  material_ui: ^1.11.0
   vector_math: ^2.2.0
 
 dev_dependencies:
@@ -27,7 +30,6 @@ dev_dependencies:
   dart_style: ^3.1.0
   flutter_test:
     sdk: flutter
-  material_ui: ^1.11.0
   mockito: ^5.5.1
   path: ^1.9.0
   pub_semver: ^2.2.0
