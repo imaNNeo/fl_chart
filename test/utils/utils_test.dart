@@ -103,6 +103,34 @@ void main() {
       bottomLeft: Radius.circular(20),
     );
     expect(Utils().normalizeBorderRadius(input2, 40), output2);
+
+    const inputDirectional1 = BorderRadiusDirectional.only(
+      topStart: Radius.circular(18),
+      topEnd: Radius.circular(12),
+      bottomStart: Radius.circular(8),
+      bottomEnd: Radius.circular(4),
+    );
+    expect(
+      Utils().normalizeBorderRadius(inputDirectional1, 40),
+      inputDirectional1,
+    );
+
+    const inputDirectional2 = BorderRadiusDirectional.only(
+      topStart: Radius.circular(24),
+      topEnd: Radius.circular(10),
+      bottomStart: Radius.circular(30),
+      bottomEnd: Radius.circular(20),
+    );
+    const outputDirectional2 = BorderRadiusDirectional.only(
+      topStart: Radius.circular(20),
+      topEnd: Radius.circular(10),
+      bottomStart: Radius.circular(20),
+      bottomEnd: Radius.circular(20),
+    );
+    expect(
+      Utils().normalizeBorderRadius(inputDirectional2, 40),
+      outputDirectional2,
+    );
   });
 
   test('normalizeBorderSide()', () {

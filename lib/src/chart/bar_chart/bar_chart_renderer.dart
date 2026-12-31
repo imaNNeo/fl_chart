@@ -30,6 +30,7 @@ class BarChartLeaf extends LeafRenderObjectWidget {
         MediaQuery.of(context).textScaler,
         chartVirtualRect,
         canBeScaled: canBeScaled,
+        textDirection: Directionality.maybeOf(context) ?? TextDirection.ltr,
       );
 
   @override
@@ -38,6 +39,7 @@ class BarChartLeaf extends LeafRenderObjectWidget {
       ..data = data
       ..targetData = targetData
       ..textScaler = MediaQuery.of(context).textScaler
+      ..textDirection = Directionality.maybeOf(context) ?? TextDirection.ltr
       ..buildContext = context
       ..chartVirtualRect = chartVirtualRect
       ..canBeScaled = canBeScaled;
@@ -54,10 +56,12 @@ class RenderBarChart extends RenderBaseChart<BarTouchResponse> {
     TextScaler textScaler,
     Rect? chartVirtualRect, {
     required super.canBeScaled,
+    TextDirection textDirection = TextDirection.ltr,
   })  : _data = data,
         _targetData = targetData,
         _textScaler = textScaler,
         _chartVirtualRect = chartVirtualRect,
+        _textDirection = textDirection,
         super(targetData.barTouchData, context);
 
   BarChartData get data => _data;
@@ -88,6 +92,15 @@ class RenderBarChart extends RenderBaseChart<BarTouchResponse> {
     markNeedsPaint();
   }
 
+  TextDirection get textDirection => _textDirection;
+  TextDirection _textDirection;
+
+  set textDirection(TextDirection value) {
+    if (_textDirection == value) return;
+    _textDirection = value;
+    markNeedsPaint();
+  }
+
   Rect? get chartVirtualRect => _chartVirtualRect;
   Rect? _chartVirtualRect;
 
@@ -104,8 +117,13 @@ class RenderBarChart extends RenderBaseChart<BarTouchResponse> {
   @visibleForTesting
   BarChartPainter painter = BarChartPainter();
 
-  PaintHolder<BarChartData> get paintHolder =>
-      PaintHolder(data, targetData, textScaler, chartVirtualRect);
+  PaintHolder<BarChartData> get paintHolder => PaintHolder(
+        data,
+        targetData,
+        textScaler,
+        chartVirtualRect,
+        textDirection,
+      );
 
   @override
   void paint(PaintingContext context, Offset offset) {

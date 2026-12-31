@@ -31,6 +31,7 @@ class ScatterChartLeaf extends LeafRenderObjectWidget {
         MediaQuery.of(context).textScaler,
         chartVirtualRect,
         canBeScaled: canBeScaled,
+        textDirection: Directionality.maybeOf(context) ?? TextDirection.ltr,
       );
 
   @override
@@ -42,6 +43,7 @@ class ScatterChartLeaf extends LeafRenderObjectWidget {
       ..data = data
       ..targetData = targetData
       ..textScaler = MediaQuery.of(context).textScaler
+      ..textDirection = Directionality.maybeOf(context) ?? TextDirection.ltr
       ..buildContext = context
       ..chartVirtualRect = chartVirtualRect
       ..canBeScaled = canBeScaled;
@@ -58,10 +60,12 @@ class RenderScatterChart extends RenderBaseChart<ScatterTouchResponse> {
     TextScaler textScaler,
     Rect? chartVirtualRect, {
     required super.canBeScaled,
+    TextDirection textDirection = TextDirection.ltr,
   })  : _data = data,
         _targetData = targetData,
         _textScaler = textScaler,
         _chartVirtualRect = chartVirtualRect,
+        _textDirection = textDirection,
         super(targetData.scatterTouchData, context);
 
   ScatterChartData get data => _data;
@@ -92,6 +96,15 @@ class RenderScatterChart extends RenderBaseChart<ScatterTouchResponse> {
     markNeedsPaint();
   }
 
+  TextDirection get textDirection => _textDirection;
+  TextDirection _textDirection;
+
+  set textDirection(TextDirection value) {
+    if (_textDirection == value) return;
+    _textDirection = value;
+    markNeedsPaint();
+  }
+
   Rect? get chartVirtualRect => _chartVirtualRect;
   Rect? _chartVirtualRect;
 
@@ -108,8 +121,13 @@ class RenderScatterChart extends RenderBaseChart<ScatterTouchResponse> {
   @visibleForTesting
   ScatterChartPainter painter = ScatterChartPainter();
 
-  PaintHolder<ScatterChartData> get paintHolder =>
-      PaintHolder(data, targetData, textScaler, chartVirtualRect);
+  PaintHolder<ScatterChartData> get paintHolder => PaintHolder(
+        data,
+        targetData,
+        textScaler,
+        chartVirtualRect,
+        textDirection,
+      );
 
   @override
   void paint(PaintingContext context, Offset offset) {

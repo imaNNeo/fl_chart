@@ -1,20 +1,22 @@
 import 'package:flutter/widgets.dart';
 
-extension BorderExtension on Border {
+extension BorderExtension on BoxBorder {
   bool isVisible() {
-    if (left.width == 0 &&
-        top.width == 0 &&
-        right.width == 0 &&
-        bottom.width == 0) {
-      return false;
+    final sides = switch (this) {
+      final Border b => (b.left, b.top, b.right, b.bottom),
+      final BorderDirectional b => (b.start, b.top, b.end, b.bottom),
+      _ => null,
+    };
+    if (sides == null) {
+      return true;
     }
+    final (a, b, c, d) = sides;
+    bool isSideHidden(BorderSide side) =>
+        side.width == 0 || side.color.a == 0.0;
 
-    if (left.color.a == 0.0 &&
-        top.color.a == 0.0 &&
-        right.color.a == 0.0 &&
-        bottom.color.a == 0.0) {
-      return false;
-    }
-    return true;
+    return !(isSideHidden(a) &&
+        isSideHidden(b) &&
+        isSideHidden(c) &&
+        isSideHidden(d));
   }
 }

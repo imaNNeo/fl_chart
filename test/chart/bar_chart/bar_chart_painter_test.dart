@@ -1671,6 +1671,74 @@ void main() {
             'Stack items with equal data heights (1) should have equal pixel heights',
       );
     });
+
+    test('resolves BorderRadiusDirectional differently in LTR and RTL', () {
+      const viewSize = Size(100, 100);
+      const directionalRadius = BorderRadiusDirectional.only(
+        topStart: Radius.circular(6),
+        topEnd: Radius.circular(2),
+        bottomStart: Radius.circular(4),
+      );
+      final data = BarChartData(
+        minY: 0,
+        maxY: 10,
+        barGroups: [
+          BarChartGroupData(
+            x: 0,
+            barRods: [
+              BarChartRodData(
+                toY: 8,
+                width: 20,
+                borderRadius: directionalRadius,
+              ),
+            ],
+          ),
+        ],
+      );
+      final groupBarsPosition = [
+        GroupBarsPosition(50, [50]),
+      ];
+
+      final painter = BarChartPainter();
+
+      final ltrCanvas = MockCanvasWrapper();
+      when(ltrCanvas.size).thenReturn(viewSize);
+      painter.drawBars(
+        ltrCanvas,
+        groupBarsPosition,
+        PaintHolder<BarChartData>(
+          data,
+          data,
+          TextScaler.noScaling,
+        ),
+      );
+      final ltrRRect =
+          verify(ltrCanvas.drawRRect(captureAny, any)).captured.single as RRect;
+      expect(ltrRRect.tlRadius, const Radius.circular(6));
+      expect(ltrRRect.trRadius, const Radius.circular(2));
+      expect(ltrRRect.blRadius, const Radius.circular(4));
+      expect(ltrRRect.brRadius, Radius.zero);
+
+      final rtlCanvas = MockCanvasWrapper();
+      when(rtlCanvas.size).thenReturn(viewSize);
+      painter.drawBars(
+        rtlCanvas,
+        groupBarsPosition,
+        PaintHolder<BarChartData>(
+          data,
+          data,
+          TextScaler.noScaling,
+          null,
+          TextDirection.rtl,
+        ),
+      );
+      final rtlRRect =
+          verify(rtlCanvas.drawRRect(captureAny, any)).captured.single as RRect;
+      expect(rtlRRect.tlRadius, const Radius.circular(2));
+      expect(rtlRRect.trRadius, const Radius.circular(6));
+      expect(rtlRRect.blRadius, Radius.zero);
+      expect(rtlRRect.brRadius, const Radius.circular(4));
+    });
   });
 
   group('drawBars() - label tests', () {

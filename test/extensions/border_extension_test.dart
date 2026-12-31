@@ -26,5 +26,30 @@ void main() {
       );
       expect(border.isVisible(), false);
     });
+
+    test('BorderDirectional visible', () {
+      const border = BorderDirectional(
+        start: BorderSide(color: Colors.red, width: 4),
+      );
+      expect(border.isVisible(), true);
+    });
+
+    test('BorderDirectional zero width', () {
+      const border = BorderDirectional(
+        start: BorderSide(width: 0),
+        end: BorderSide(width: 0),
+        top: BorderSide(width: 0),
+        bottom: BorderSide(width: 0),
+      );
+      expect(border.isVisible(), false);
+    });
+
+    test('BorderDirectional transparent', () {
+      final border = BorderDirectional(
+        start: BorderSide(color: Colors.red.withValues(alpha: 0), width: 4),
+        end: BorderSide(color: Colors.red.withValues(alpha: 0), width: 4),
+      );
+      expect(border.isVisible(), false);
+    });
   });
 }

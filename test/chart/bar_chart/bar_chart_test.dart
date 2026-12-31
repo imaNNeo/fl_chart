@@ -5,6 +5,7 @@ import 'package:fl_chart/src/chart/base/axis_chart/axis_chart_data.dart';
 import 'package:fl_chart/src/chart/base/axis_chart/axis_chart_scaffold_widget.dart';
 import 'package:fl_chart/src/chart/base/axis_chart/scale_axis.dart';
 import 'package:fl_chart/src/chart/base/axis_chart/transformation_config.dart';
+import 'package:fl_chart/src/chart/base/base_chart/base_chart_data.dart';
 import 'package:fl_chart/src/extensions/bar_chart_data_extension.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -1079,5 +1080,54 @@ void main() {
         expect(leaf(), same(clearedLeaf));
       });
     });
+
+    for (final textDirection in TextDirection.values) {
+      testWidgets(
+        'passes $textDirection for directional border and borderRadius',
+        (tester) async {
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Directionality(
+                textDirection: textDirection,
+                child: SizedBox(
+                  width: 300,
+                  height: 200,
+                  child: BarChart(
+                    BarChartData(
+                      borderData: FlBorderData(
+                        show: true,
+                        border: const BorderDirectional(
+                          start: BorderSide(width: 4, color: Colors.red),
+                          end: BorderSide(width: 2, color: Colors.blue),
+                        ),
+                      ),
+                      barGroups: [
+                        BarChartGroupData(
+                          x: 0,
+                          barRods: [
+                            BarChartRodData(
+                              toY: 5,
+                              width: 20,
+                              borderRadius: const BorderRadiusDirectional.only(
+                                topStart: Radius.circular(6),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+
+          final renderBarChart =
+              tester.renderObject<RenderBarChart>(find.byType(BarChartLeaf));
+          expect(renderBarChart.textDirection, textDirection);
+          expect(renderBarChart.paintHolder.textDirection, textDirection);
+        },
+      );
+    }
   });
 }

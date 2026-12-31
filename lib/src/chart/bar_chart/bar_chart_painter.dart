@@ -179,7 +179,8 @@ class BarChartPainter extends AxisChartPainter<BarChartData> {
         final barRod = barGroup.barRods[j];
         final widthHalf = barRod.width / 2;
         final borderRadius =
-            barRod.borderRadius ?? BorderRadius.circular(barRod.width / 2);
+            barRod.borderRadius?.resolve(holder.textDirection) ??
+                BorderRadius.circular(barRod.width / 2);
         final borderSide = barRod.borderSide;
 
         final x = groupBarsPosition[i].barsX[j];

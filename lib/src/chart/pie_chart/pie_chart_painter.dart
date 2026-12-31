@@ -72,7 +72,7 @@ class PieChartPainter extends BaseChartPainter<PieChartData> {
       return Offset.zero & viewSize;
     }
 
-    final insets = borderData.border.dimensions.resolve(TextDirection.ltr);
+    final insets = borderData.border.dimensions.resolve(holder.textDirection);
     double inset(double value, double limit) =>
         value.clamp(0, limit).toDouble();
 
@@ -101,6 +101,7 @@ class PieChartPainter extends BaseChartPainter<PieChartData> {
     canvasWrapper.drawBorder(
       borderData.border,
       Offset.zero & canvasWrapper.size,
+      textDirection: holder.textDirection,
     );
   }
 
