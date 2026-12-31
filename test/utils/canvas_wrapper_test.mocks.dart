@@ -1026,6 +1026,50 @@ class MockUtils extends _i1.Mock implements _i6.Utils {
       ) as _i4.TextStyle);
 
   @override
+  _i2.Color getThemeAwareTooltipColor(_i4.BuildContext? context) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #getThemeAwareTooltipColor,
+          [context],
+        ),
+        returnValue: _FakeColor_1(
+          this,
+          Invocation.method(
+            #getThemeAwareTooltipColor,
+            [context],
+          ),
+        ),
+      ) as _i2.Color);
+
+  @override
+  _i4.TextStyle getThemeAwareTooltipTextStyle(
+    _i4.BuildContext? context,
+    _i4.TextStyle? providedStyle, {
+    bool? preferThemeColor = false,
+  }) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #getThemeAwareTooltipTextStyle,
+          [
+            context,
+            providedStyle,
+          ],
+          {#preferThemeColor: preferThemeColor},
+        ),
+        returnValue: _FakeTextStyle_6(
+          this,
+          Invocation.method(
+            #getThemeAwareTooltipTextStyle,
+            [
+              context,
+              providedStyle,
+            ],
+            {#preferThemeColor: preferThemeColor},
+          ),
+        ),
+      ) as _i4.TextStyle);
+
+  @override
   double getBestInitialIntervalValue(
     double? min,
     double? max,

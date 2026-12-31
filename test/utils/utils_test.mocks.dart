@@ -117,6 +117,16 @@ class _FakeDiagnosticsNode_5 extends _i1.SmartFake
 /// A class which mocks [Utils].
 ///
 /// See the documentation for Mockito's code generation for more information.
+class _FakeColor_6 extends _i1.SmartFake implements _i2.Color {
+  _FakeColor_6(
+    Object parent,
+    Invocation parentInvocation,
+  ) : super(
+          parent,
+          parentInvocation,
+        );
+}
+
 class MockUtils extends _i1.Mock implements _i6.Utils {
   MockUtils() {
     _i1.throwOnMissingStub(this);
@@ -307,6 +317,50 @@ class MockUtils extends _i1.Mock implements _i6.Utils {
               context,
               providedStyle,
             ],
+          ),
+        ),
+      ) as _i3.TextStyle);
+
+  @override
+  _i2.Color getThemeAwareTooltipColor(_i5.BuildContext? context) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #getThemeAwareTooltipColor,
+          [context],
+        ),
+        returnValue: _FakeColor_6(
+          this,
+          Invocation.method(
+            #getThemeAwareTooltipColor,
+            [context],
+          ),
+        ),
+      ) as _i2.Color);
+
+  @override
+  _i3.TextStyle getThemeAwareTooltipTextStyle(
+    _i5.BuildContext? context,
+    _i3.TextStyle? providedStyle, {
+    bool? preferThemeColor = false,
+  }) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #getThemeAwareTooltipTextStyle,
+          [
+            context,
+            providedStyle,
+          ],
+          {#preferThemeColor: preferThemeColor},
+        ),
+        returnValue: _FakeTextStyle_2(
+          this,
+          Invocation.method(
+            #getThemeAwareTooltipTextStyle,
+            [
+              context,
+              providedStyle,
+            ],
+            {#preferThemeColor: preferThemeColor},
           ),
         ),
       ) as _i3.TextStyle);

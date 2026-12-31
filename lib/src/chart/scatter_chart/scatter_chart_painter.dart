@@ -291,8 +291,15 @@ class ScatterChartPainter extends AxisChartPainter<ScatterChartData> {
       return;
     }
 
+    final useDefaultTooltipColor =
+        tooltipData.getTooltipColor == defaultScatterTooltipColor;
     final span = TextSpan(
-      style: Utils().getThemeAwareTextStyle(context, tooltipItem.textStyle),
+      style: Utils().getThemeAwareTooltipTextStyle(
+        context,
+        tooltipItem.textStyle,
+        preferThemeColor: useDefaultTooltipColor &&
+            tooltipData.getTooltipItems == defaultScatterTooltipItem,
+      ),
       text: tooltipItem.text,
       children: tooltipItem.children,
     );
@@ -396,7 +403,9 @@ class ScatterChartPainter extends AxisChartPainter<ScatterChartData> {
       bottomRight: tooltipData.tooltipBorderRadius.bottomRight,
     );
 
-    _bgTouchTooltipPaint.color = tooltipData.getTooltipColor(showOnSpot);
+    _bgTouchTooltipPaint.color = useDefaultTooltipColor
+        ? Utils().getThemeAwareTooltipColor(context)
+        : tooltipData.getTooltipColor(showOnSpot);
 
     final rotateAngle = tooltipData.rotateAngle;
     final rectRotationOffset =

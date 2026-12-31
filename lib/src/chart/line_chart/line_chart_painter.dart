@@ -1126,7 +1126,10 @@ class LineChartPainter extends AxisChartPainter<LineChartData> {
       }
 
       final span = TextSpan(
-        style: Utils().getThemeAwareTextStyle(context, tooltipItem.textStyle),
+        style: Utils().getThemeAwareTooltipTextStyle(
+          context,
+          tooltipItem.textStyle,
+        ),
         text: tooltipItem.text,
         children: tooltipItem.children,
       );
@@ -1261,7 +1264,10 @@ class LineChartPainter extends AxisChartPainter<LineChartData> {
       }
     }
 
-    _bgTouchTooltipPaint.color = tooltipData.getTooltipColor(topSpot);
+    _bgTouchTooltipPaint.color =
+        tooltipData.getTooltipColor == defaultLineTooltipColor
+            ? Utils().getThemeAwareTooltipColor(context)
+            : tooltipData.getTooltipColor(topSpot);
 
     final rotateAngle = tooltipData.rotateAngle;
     final rectRotationOffset =

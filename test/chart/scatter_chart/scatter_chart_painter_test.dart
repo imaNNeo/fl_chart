@@ -38,6 +38,15 @@ void main() {
       Utils.changeInstance(mockUtils);
       when(mockUtils.getThemeAwareTextStyle(any, any))
           .thenAnswer((realInvocation) => textStyle1);
+      when(
+        mockUtils.getThemeAwareTooltipTextStyle(
+          any,
+          any,
+          preferThemeColor: anyNamed('preferThemeColor'),
+        ),
+      ).thenAnswer((realInvocation) => textStyle1);
+      when(mockUtils.getThemeAwareTooltipColor(any))
+          .thenReturn(const Color(0xFF607D8B));
       when(mockUtils.calculateRotationOffset(any, any))
           .thenAnswer((realInvocation) => Offset.zero);
       when(mockUtils.convertRadiusToSigma(any))
@@ -220,6 +229,15 @@ void main() {
       Utils.changeInstance(mockUtils);
       when(mockUtils.getThemeAwareTextStyle(any, any))
           .thenReturn(const TextStyle(color: Color(0x00ffffff)));
+      when(
+        mockUtils.getThemeAwareTooltipTextStyle(
+          any,
+          any,
+          preferThemeColor: anyNamed('preferThemeColor'),
+        ),
+      ).thenReturn(const TextStyle(color: Color(0x00ffffff)));
+      when(mockUtils.getThemeAwareTooltipColor(any))
+          .thenReturn(const Color(0xFF607D8B));
       when(mockUtils.calculateRotationOffset(any, any)).thenReturn(Offset.zero);
 
       scatterChartPainter.drawSpots(
@@ -348,6 +366,15 @@ void main() {
       Utils.changeInstance(mockUtils);
       when(mockUtils.getThemeAwareTextStyle(any, any))
           .thenReturn(const TextStyle(color: Color(0x00ffffff)));
+      when(
+        mockUtils.getThemeAwareTooltipTextStyle(
+          any,
+          any,
+          preferThemeColor: anyNamed('preferThemeColor'),
+        ),
+      ).thenReturn(const TextStyle(color: Color(0x00ffffff)));
+      when(mockUtils.getThemeAwareTooltipColor(any))
+          .thenReturn(const Color(0xFF607D8B));
       when(mockUtils.calculateRotationOffset(any, any)).thenReturn(Offset.zero);
       when(mockCanvasWrapper.size).thenReturn(viewSize);
       when(mockCanvasWrapper.canvas).thenReturn(MockCanvas());
@@ -403,6 +430,15 @@ void main() {
       Utils.changeInstance(mockUtils);
       when(mockUtils.getThemeAwareTextStyle(any, any))
           .thenReturn(const TextStyle(color: Color(0x00ffffff)));
+      when(
+        mockUtils.getThemeAwareTooltipTextStyle(
+          any,
+          any,
+          preferThemeColor: anyNamed('preferThemeColor'),
+        ),
+      ).thenReturn(const TextStyle(color: Color(0x00ffffff)));
+      when(mockUtils.getThemeAwareTooltipColor(any))
+          .thenReturn(const Color(0xFF607D8B));
       when(mockUtils.calculateRotationOffset(any, any)).thenReturn(Offset.zero);
       when(mockCanvasWrapper.size).thenReturn(viewSize);
       when(mockCanvasWrapper.canvas).thenReturn(MockCanvas());
@@ -477,6 +513,15 @@ void main() {
       final mockUtils = MockUtils();
       Utils.changeInstance(mockUtils);
       when(mockUtils.getThemeAwareTextStyle(any, any)).thenReturn(textStyle2);
+      when(
+        mockUtils.getThemeAwareTooltipTextStyle(
+          any,
+          any,
+          preferThemeColor: anyNamed('preferThemeColor'),
+        ),
+      ).thenReturn(textStyle2);
+      when(mockUtils.getThemeAwareTooltipColor(any))
+          .thenReturn(const Color(0xFF607D8B));
       when(mockUtils.calculateRotationOffset(any, any)).thenReturn(Offset.zero);
       when(mockCanvasWrapper.size).thenReturn(viewSize);
       when(mockCanvasWrapper.canvas).thenReturn(MockCanvas());
@@ -584,6 +629,15 @@ void main() {
       final mockUtils = MockUtils();
       Utils.changeInstance(mockUtils);
       when(mockUtils.getThemeAwareTextStyle(any, any)).thenReturn(textStyle1);
+      when(
+        mockUtils.getThemeAwareTooltipTextStyle(
+          any,
+          any,
+          preferThemeColor: anyNamed('preferThemeColor'),
+        ),
+      ).thenReturn(textStyle1);
+      when(mockUtils.getThemeAwareTooltipColor(any))
+          .thenReturn(const Color(0xFF607D8B));
       when(mockUtils.calculateRotationOffset(any, any)).thenReturn(Offset.zero);
       when(mockCanvasWrapper.size).thenReturn(viewSize);
       when(mockCanvasWrapper.canvas).thenReturn(MockCanvas());
@@ -691,6 +745,15 @@ void main() {
       final mockUtils = MockUtils();
       Utils.changeInstance(mockUtils);
       when(mockUtils.getThemeAwareTextStyle(any, any)).thenReturn(textStyle1);
+      when(
+        mockUtils.getThemeAwareTooltipTextStyle(
+          any,
+          any,
+          preferThemeColor: anyNamed('preferThemeColor'),
+        ),
+      ).thenReturn(textStyle1);
+      when(mockUtils.getThemeAwareTooltipColor(any))
+          .thenReturn(const Color(0xFF607D8B));
       when(mockUtils.calculateRotationOffset(any, any)).thenReturn(Offset.zero);
       when(mockCanvasWrapper.size).thenReturn(viewSize);
       when(mockCanvasWrapper.canvas).thenReturn(MockCanvas());
