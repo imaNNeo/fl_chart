@@ -941,6 +941,7 @@ class LineTouchData extends FlTouchData<LineTouchResponse> with Equatable {
     this.touchSpotThreshold = 10,
     this.distanceCalculator = _xDistance,
     this.handleBuiltInTouches = true,
+    this.touchOnlyOnDataPoints = false,
     this.getTouchLineStart = defaultGetTouchLineStart,
     this.getTouchLineEnd = defaultGetTouchLineEnd,
   }) : super(
@@ -970,6 +971,10 @@ class LineTouchData extends FlTouchData<LineTouchResponse> with Equatable {
   /// bubble and an indicator on the touched spots.
   final bool handleBuiltInTouches;
 
+  /// If true, touch events are only detected on visible data point dots.
+  /// Otherwise, the existing distance-based touch detection is used.
+  final bool touchOnlyOnDataPoints;
+
   /// The starting point on y axis of the touch line. By default, line starts on the bottom of
   /// the chart.
   final GetTouchLineY getTouchLineStart;
@@ -992,6 +997,7 @@ class LineTouchData extends FlTouchData<LineTouchResponse> with Equatable {
     GetTouchLineY? getTouchLineStart,
     GetTouchLineY? getTouchLineEnd,
     bool? handleBuiltInTouches,
+    bool? touchOnlyOnDataPoints,
   }) =>
       LineTouchData(
         enabled: enabled ?? this.enabled,
@@ -1006,6 +1012,8 @@ class LineTouchData extends FlTouchData<LineTouchResponse> with Equatable {
         getTouchLineStart: getTouchLineStart ?? this.getTouchLineStart,
         getTouchLineEnd: getTouchLineEnd ?? this.getTouchLineEnd,
         handleBuiltInTouches: handleBuiltInTouches ?? this.handleBuiltInTouches,
+        touchOnlyOnDataPoints:
+            touchOnlyOnDataPoints ?? this.touchOnlyOnDataPoints,
       );
 
   /// Used for equality check, see [Equatable].
@@ -1020,6 +1028,7 @@ class LineTouchData extends FlTouchData<LineTouchResponse> with Equatable {
         touchSpotThreshold,
         distanceCalculator,
         handleBuiltInTouches,
+        touchOnlyOnDataPoints,
         getTouchLineStart,
         getTouchLineEnd,
       ];
