@@ -35,5 +35,28 @@ void main() {
       ).allSidesPadding,
       const EdgeInsets.fromLTRB(1, 10, 0, 4),
     );
+
+    final directional = FlBorderData(
+      show: true,
+      border: const BorderDirectional(
+        start: BorderSide(width: 8, color: Colors.red),
+        end: BorderSide(width: 2, color: Colors.blue),
+        top: BorderSide(width: 4, color: Colors.green),
+        bottom: BorderSide(width: 6, color: Colors.yellow),
+      ),
+    );
+
+    expect(
+      directional.allSidesPaddingFor(TextDirection.ltr),
+      const EdgeInsets.fromLTRB(8, 4, 2, 6),
+    );
+    expect(
+      directional.allSidesPaddingFor(TextDirection.rtl),
+      const EdgeInsets.fromLTRB(2, 4, 8, 6),
+    );
+    expect(
+      directional.copyWith(show: false).allSidesPaddingFor(TextDirection.rtl),
+      EdgeInsets.zero,
+    );
   });
 }

@@ -24,6 +24,7 @@ class PaintHolder<Data extends BaseChartData> {
     this.targetData,
     this.textScaler, [
     this.chartVirtualRect,
+    this.textDirection = TextDirection.ltr,
   ]);
 
   /// [data] is what we need to show frame by frame (it might be changed by an animator)
@@ -46,6 +47,9 @@ class PaintHolder<Data extends BaseChartData> {
   ///
   /// Null when not scaling or panning.
   final Rect? chartVirtualRect;
+
+  /// Ambient [TextDirection] used to resolve directional borders and radii.
+  final TextDirection textDirection;
 
   /// Returns the size of the chart that is actually being painted.
   ///

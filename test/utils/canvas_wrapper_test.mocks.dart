@@ -896,8 +896,8 @@ class MockUtils extends _i1.Mock implements _i6.Utils {
       ) as _i2.Offset);
 
   @override
-  _i4.BorderRadius? normalizeBorderRadius(
-    _i4.BorderRadius? borderRadius,
+  _i4.BorderRadiusGeometry? normalizeBorderRadius(
+    _i4.BorderRadiusGeometry? borderRadius,
     double? width,
   ) =>
       (super.noSuchMethod(Invocation.method(
@@ -906,7 +906,7 @@ class MockUtils extends _i1.Mock implements _i6.Utils {
           borderRadius,
           width,
         ],
-      )) as _i4.BorderRadius?);
+      )) as _i4.BorderRadiusGeometry?);
 
   @override
   _i4.BorderSide normalizeBorderSide(

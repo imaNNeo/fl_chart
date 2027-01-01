@@ -81,7 +81,9 @@ class _SideTitlesWidgetState extends State<SideTitlesWidget> {
 
   EdgeInsets get thisSidePadding {
     final titlesPadding = titlesData.allSidesPadding;
-    final borderPadding = widget.axisChartData.borderData.allSidesPadding;
+    final textDirection = Directionality.maybeOf(context) ?? TextDirection.ltr;
+    final borderPadding =
+        widget.axisChartData.borderData.allSidesPaddingFor(textDirection);
     return switch (widget.side) {
       AxisSide.right ||
       AxisSide.left =>
@@ -93,7 +95,9 @@ class _SideTitlesWidgetState extends State<SideTitlesWidget> {
   }
 
   double get thisSidePaddingTotal {
-    final borderPadding = widget.axisChartData.borderData.allSidesPadding;
+    final textDirection = Directionality.maybeOf(context) ?? TextDirection.ltr;
+    final borderPadding =
+        widget.axisChartData.borderData.allSidesPaddingFor(textDirection);
     final titlesPadding = titlesData.allSidesPadding;
     return switch (widget.side) {
       AxisSide.right ||
@@ -215,7 +219,9 @@ class _SideTitlesWidgetState extends State<SideTitlesWidget> {
     AxisSide side,
   ) {
     final titlesPadding = titlesData.allSidesPadding;
-    final borderPadding = widget.axisChartData.borderData.allSidesPadding;
+    final textDirection = Directionality.maybeOf(context) ?? TextDirection.ltr;
+    final borderPadding =
+        widget.axisChartData.borderData.allSidesPaddingFor(textDirection);
     final rotatedParentSize = widget.parentSize.rotateByQuarterTurns(
       widget.axisChartData.rotationQuarterTurns,
     );

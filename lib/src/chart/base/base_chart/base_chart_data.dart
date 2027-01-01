@@ -33,18 +33,18 @@ abstract class BaseChartData with Equatable {
 /// Holds data to drawing border around the chart.
 class FlBorderData with Equatable {
   /// [show] Determines showing or hiding border around the chart.
-  /// [border] Determines the visual look of 4 borders, see [Border].
+  /// [border] Determines the visual look of 4 borders, see [BoxBorder].
   FlBorderData({
     bool? show,
-    Border? border,
+    BoxBorder? border,
   })  : show = show ?? true,
         border = border ?? Border.all();
 
   /// Determines whether to show or hide the border.
   final bool show;
 
-  /// Determines which sides of the border are drawn, and how, see [Border].
-  final Border border;
+  /// Determines which sides of the border are drawn, and how, see [BoxBorder].
+  final BoxBorder border;
 
   /// returns false if all borders have 0 width or 0 opacity
   bool isVisible() => show && border.isVisible();
@@ -53,14 +53,14 @@ class FlBorderData with Equatable {
   static FlBorderData lerp(FlBorderData a, FlBorderData b, double t) =>
       FlBorderData(
         show: b.show,
-        border: Border.lerp(a.border, b.border, t),
+        border: BoxBorder.lerp(a.border, b.border, t),
       );
 
   /// Copies current [FlBorderData] to a new [FlBorderData],
   /// and replaces provided values.
   FlBorderData copyWith({
     bool? show,
-    Border? border,
+    BoxBorder? border,
   }) =>
       FlBorderData(
         show: show ?? this.show,

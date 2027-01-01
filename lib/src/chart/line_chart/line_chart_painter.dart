@@ -204,7 +204,9 @@ class LineChartPainter extends AxisChartPainter<LineChartData> {
     final data = holder.data;
     final viewSize = canvasWrapper.size;
     final clip = data.clipData;
-    final border = data.borderData.show ? data.borderData.border : null;
+    final border = data.borderData.show
+        ? data.borderData.border.dimensions.resolve(holder.textDirection)
+        : null;
 
     // Sides that aren't enabled in [clip] must stay unclipped. We extend their
     // boundary to infinity so [Canvas.clipRect] only clips the enabled sides
@@ -215,19 +217,19 @@ class LineChartPainter extends AxisChartPainter<LineChartData> {
     var bottom = double.infinity;
 
     if (clip.left) {
-      final borderWidth = border?.left.width ?? 0;
+      final borderWidth = border?.left ?? 0;
       left = borderWidth / 2;
     }
     if (clip.top) {
-      final borderWidth = border?.top.width ?? 0;
+      final borderWidth = border?.top ?? 0;
       top = borderWidth / 2;
     }
     if (clip.right) {
-      final borderWidth = border?.right.width ?? 0;
+      final borderWidth = border?.right ?? 0;
       right = viewSize.width - (borderWidth / 2);
     }
     if (clip.bottom) {
-      final borderWidth = border?.bottom.width ?? 0;
+      final borderWidth = border?.bottom ?? 0;
       bottom = viewSize.height - (borderWidth / 2);
     }
 

@@ -352,7 +352,7 @@ class BarChartRodData with Equatable {
     Color? color,
     this.gradient,
     double? width,
-    BorderRadius? borderRadius,
+    BorderRadiusGeometry? borderRadius,
     this.borderDashArray,
     BorderSide? borderSide,
     BackgroundBarChartRodData? backDrawRodData,
@@ -403,7 +403,7 @@ class BarChartRodData with Equatable {
 
   /// The rounding of the corners of the rod. When null, the rod is fully
   /// rounded (with a radius of half of its [width]).
-  final BorderRadius? borderRadius;
+  final BorderRadiusGeometry? borderRadius;
 
   /// Draws the [borderSide] dashed, it's a circular array of dash lengths
   /// and gaps. For example, `[5, 10]` results in dashes 5 pixels long
@@ -440,7 +440,7 @@ class BarChartRodData with Equatable {
     Color? color,
     Gradient? gradient,
     double? width,
-    BorderRadius? borderRadius,
+    BorderRadiusGeometry? borderRadius,
     List<int>? dashArray,
     BorderSide? borderSide,
     BackgroundBarChartRodData? backDrawRodData,
@@ -468,7 +468,8 @@ class BarChartRodData with Equatable {
         gradient: Gradient.lerp(a.gradient, b.gradient, t),
         color: Color.lerp(a.color, b.color, t),
         width: lerpDouble(a.width, b.width, t),
-        borderRadius: BorderRadius.lerp(a.borderRadius, b.borderRadius, t),
+        borderRadius:
+            BorderRadiusGeometry.lerp(a.borderRadius, b.borderRadius, t),
         borderDashArray: lerpIntList(a.borderDashArray, b.borderDashArray, t),
         borderSide: BorderSide.lerp(a.borderSide, b.borderSide, t),
         fromY: lerpDouble(a.fromY, b.fromY, t),

@@ -145,5 +145,55 @@ void main() {
       expect(barChartData1 == barChartData14, false);
       expect(barChartData1 == barChartData15, false);
     });
+
+    test('BarChartRodData supports BorderRadiusDirectional', () {
+      const radius = BorderRadiusDirectional.only(
+        topStart: Radius.circular(6),
+        bottomEnd: Radius.circular(2),
+      );
+      final rod = BarChartRodData(
+        toY: 10,
+        width: 20,
+        borderRadius: radius,
+      );
+      expect(rod.borderRadius, radius);
+      expect(
+        rod,
+        BarChartRodData(
+          toY: 10,
+          width: 20,
+          borderRadius: radius,
+        ),
+      );
+
+      const otherRadius = BorderRadiusDirectional.only(
+        topEnd: Radius.circular(4),
+      );
+      expect(rod.copyWith(borderRadius: otherRadius).borderRadius, otherRadius);
+
+      final lerped = BarChartRodData.lerp(
+        BarChartRodData(
+          toY: 10,
+          width: 20,
+          borderRadius: const BorderRadiusDirectional.only(
+            topStart: Radius.circular(2),
+          ),
+        ),
+        BarChartRodData(
+          toY: 10,
+          width: 20,
+          borderRadius: const BorderRadiusDirectional.only(
+            topStart: Radius.circular(6),
+          ),
+        ),
+        0.5,
+      );
+      expect(
+        lerped.borderRadius,
+        const BorderRadiusDirectional.only(
+          topStart: Radius.circular(4),
+        ),
+      );
+    });
   });
 }

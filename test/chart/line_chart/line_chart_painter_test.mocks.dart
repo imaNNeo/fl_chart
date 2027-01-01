@@ -992,9 +992,10 @@ class MockCanvasWrapper extends _i1.Mock implements _i7.CanvasWrapper {
 
   @override
   void drawBorder(
-    _i5.Border? border,
-    _i2.Rect? rect,
-  ) =>
+    _i5.BoxBorder? border,
+    _i2.Rect? rect, {
+    _i2.TextDirection? textDirection,
+  }) =>
       super.noSuchMethod(
         Invocation.method(
           #drawBorder,
@@ -1002,6 +1003,7 @@ class MockCanvasWrapper extends _i1.Mock implements _i7.CanvasWrapper {
             border,
             rect,
           ],
+          {#textDirection: textDirection},
         ),
         returnValueForMissingStub: null,
       );
@@ -1402,8 +1404,8 @@ class MockUtils extends _i1.Mock implements _i9.Utils {
       ) as _i2.Offset);
 
   @override
-  _i5.BorderRadius? normalizeBorderRadius(
-    _i5.BorderRadius? borderRadius,
+  _i5.BorderRadiusGeometry? normalizeBorderRadius(
+    _i5.BorderRadiusGeometry? borderRadius,
     double? width,
   ) =>
       (super.noSuchMethod(Invocation.method(
@@ -1412,7 +1414,7 @@ class MockUtils extends _i1.Mock implements _i9.Utils {
           borderRadius,
           width,
         ],
-      )) as _i5.BorderRadius?);
+      )) as _i5.BorderRadiusGeometry?);
 
   @override
   _i5.BorderSide normalizeBorderSide(

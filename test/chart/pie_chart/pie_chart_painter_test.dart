@@ -97,6 +97,7 @@ void main() {
         mockCanvasWrapper.drawBorder(
           border,
           Offset.zero & viewSize,
+          textDirection: TextDirection.ltr,
         ),
       ).called(1);
       Utils.changeInstance(utilsMainInstance);
@@ -126,6 +127,7 @@ void main() {
         mockCanvasWrapper.drawBorder(
           border,
           Offset.zero & viewSize,
+          textDirection: TextDirection.ltr,
         ),
       ).called(1);
       verifyNever(mockCanvasWrapper.drawCircle(any, any, any));
@@ -154,6 +156,7 @@ void main() {
         mockCanvasWrapper.drawBorder(
           border,
           Offset.zero & viewSize,
+          textDirection: TextDirection.ltr,
         ),
       ).called(1);
     });
@@ -183,6 +186,37 @@ void main() {
         mockCanvasWrapper.drawBorder(
           border,
           Offset.zero & viewSize,
+          textDirection: TextDirection.ltr,
+        ),
+      ).called(1);
+    });
+
+    test('forwards BorderDirectional and holder textDirection', () {
+      const viewSize = Size(180, 90);
+      const border = BorderDirectional(
+        start: BorderSide(color: Color(0xFFFF0000), width: 6),
+        end: BorderSide(color: Color(0xFF0000FF), width: 2),
+      );
+      final data = PieChartData(
+        borderData: FlBorderData(show: true, border: border),
+      );
+      final holder = PaintHolder<PieChartData>(
+        data,
+        data,
+        TextScaler.noScaling,
+        null,
+        TextDirection.rtl,
+      );
+      final mockCanvasWrapper = MockCanvasWrapper();
+      when(mockCanvasWrapper.size).thenAnswer((realInvocation) => viewSize);
+
+      PieChartPainter().drawBorder(mockCanvasWrapper, holder);
+
+      verify(
+        mockCanvasWrapper.drawBorder(
+          border,
+          Offset.zero & viewSize,
+          textDirection: TextDirection.rtl,
         ),
       ).called(1);
     });
@@ -246,6 +280,41 @@ void main() {
   });
 
   group('calculateChartRect()', () {
+    test('resolves BorderDirectional using holder textDirection', () {
+      const viewSize = Size(200, 100);
+      const border = BorderDirectional(
+        start: BorderSide(width: 10),
+        end: BorderSide(width: 4),
+        top: BorderSide(width: 2),
+        bottom: BorderSide(width: 6),
+      );
+      final data = PieChartData(
+        borderData: FlBorderData(show: true, border: border),
+      );
+
+      final ltrRect = PieChartPainter().calculateChartRect(
+        viewSize,
+        PaintHolder<PieChartData>(
+          data,
+          data,
+          TextScaler.noScaling,
+        ),
+      );
+      expect(ltrRect, const Rect.fromLTRB(10, 2, 196, 94));
+
+      final rtlRect = PieChartPainter().calculateChartRect(
+        viewSize,
+        PaintHolder<PieChartData>(
+          data,
+          data,
+          TextScaler.noScaling,
+          null,
+          TextDirection.rtl,
+        ),
+      );
+      expect(rtlRect, const Rect.fromLTRB(4, 2, 190, 94));
+    });
+
     test('uses the full size when the border is hidden', () {
       const viewSize = Size(200, 100);
       final data = PieChartData(

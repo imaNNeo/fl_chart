@@ -40,52 +40,41 @@ class Utils {
   }
 
   /// Decreases [borderRadius] to <= width / 2
-  BorderRadius? normalizeBorderRadius(
-    BorderRadius? borderRadius,
+  BorderRadiusGeometry? normalizeBorderRadius(
+    BorderRadiusGeometry? borderRadius,
     double width,
   ) {
     if (borderRadius == null) {
       return null;
     }
 
-    Radius topLeft;
-    if (borderRadius.topLeft.x > width / 2 ||
-        borderRadius.topLeft.y > width / 2) {
-      topLeft = Radius.circular(width / 2);
-    } else {
-      topLeft = borderRadius.topLeft;
+    final maxRadius = width / 2;
+    Radius clampRadius(Radius radius) {
+      if (radius.x > maxRadius || radius.y > maxRadius) {
+        return Radius.circular(maxRadius);
+      }
+      return radius;
     }
 
-    Radius topRight;
-    if (borderRadius.topRight.x > width / 2 ||
-        borderRadius.topRight.y > width / 2) {
-      topRight = Radius.circular(width / 2);
-    } else {
-      topRight = borderRadius.topRight;
+    if (borderRadius is BorderRadius) {
+      return BorderRadius.only(
+        topLeft: clampRadius(borderRadius.topLeft),
+        topRight: clampRadius(borderRadius.topRight),
+        bottomLeft: clampRadius(borderRadius.bottomLeft),
+        bottomRight: clampRadius(borderRadius.bottomRight),
+      );
     }
 
-    Radius bottomLeft;
-    if (borderRadius.bottomLeft.x > width / 2 ||
-        borderRadius.bottomLeft.y > width / 2) {
-      bottomLeft = Radius.circular(width / 2);
-    } else {
-      bottomLeft = borderRadius.bottomLeft;
+    if (borderRadius is BorderRadiusDirectional) {
+      return BorderRadiusDirectional.only(
+        topStart: clampRadius(borderRadius.topStart),
+        topEnd: clampRadius(borderRadius.topEnd),
+        bottomStart: clampRadius(borderRadius.bottomStart),
+        bottomEnd: clampRadius(borderRadius.bottomEnd),
+      );
     }
 
-    Radius bottomRight;
-    if (borderRadius.bottomRight.x > width / 2 ||
-        borderRadius.bottomRight.y > width / 2) {
-      bottomRight = Radius.circular(width / 2);
-    } else {
-      bottomRight = borderRadius.bottomRight;
-    }
-
-    return BorderRadius.only(
-      topLeft: topLeft,
-      topRight: topRight,
-      bottomLeft: bottomLeft,
-      bottomRight: bottomRight,
-    );
+    return borderRadius;
   }
 
   /// Default value for BorderSide where borderSide value is not exists

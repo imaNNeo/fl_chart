@@ -27,6 +27,7 @@ class PieChartLeaf extends MultiChildRenderObjectWidget {
         data,
         targetData,
         MediaQuery.of(context).textScaler,
+        textDirection: Directionality.maybeOf(context) ?? TextDirection.ltr,
       );
 
   @override
@@ -35,6 +36,7 @@ class PieChartLeaf extends MultiChildRenderObjectWidget {
       ..data = data
       ..targetData = targetData
       ..textScaler = MediaQuery.of(context).textScaler
+      ..textDirection = Directionality.maybeOf(context) ?? TextDirection.ltr
       ..buildContext = context;
   }
 }
@@ -50,10 +52,12 @@ class RenderPieChart extends RenderBaseChart<PieTouchResponse>
     BuildContext context,
     PieChartData data,
     PieChartData targetData,
-    TextScaler textScaler,
-  )   : _data = data,
+    TextScaler textScaler, {
+    TextDirection textDirection = TextDirection.ltr,
+  })  : _data = data,
         _targetData = targetData,
         _textScaler = textScaler,
+        _textDirection = textDirection,
         super(targetData.pieTouchData, context, canBeScaled: false);
 
   PieChartData get data => _data;
@@ -86,6 +90,15 @@ class RenderPieChart extends RenderBaseChart<PieTouchResponse>
     markNeedsPaint();
   }
 
+  TextDirection get textDirection => _textDirection;
+  TextDirection _textDirection;
+
+  set textDirection(TextDirection value) {
+    if (_textDirection == value) return;
+    _textDirection = value;
+    markNeedsLayout();
+  }
+
   // We couldn't mock [size] property of this class, that's why we have this
   @visibleForTesting
   Size? mockTestSize;
@@ -94,7 +107,7 @@ class RenderPieChart extends RenderBaseChart<PieTouchResponse>
   PieChartPainter painter = PieChartPainter();
 
   PaintHolder<PieChartData> get paintHolder =>
-      PaintHolder(data, targetData, textScaler);
+      PaintHolder(data, targetData, textScaler, null, textDirection);
 
   @override
   void setupParentData(RenderBox child) {
