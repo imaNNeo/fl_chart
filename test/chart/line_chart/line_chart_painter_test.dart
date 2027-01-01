@@ -4266,6 +4266,212 @@ void main() {
       expect(result2!.barIndex, 0);
       expect(result2.spotIndex, 2);
     });
+    test('detects touch only on visible data points', () {
+      const viewSize = Size(100, 100);
+
+      final barData = LineChartBarData(
+        spots: const [
+          FlSpot(1, 1),
+          FlSpot(5, 5),
+          FlSpot(9, 1),
+        ],
+      );
+
+      final data = LineChartData(
+        minX: 0,
+        maxX: 10,
+        minY: 0,
+        maxY: 10,
+        lineBarsData: [barData],
+        titlesData: const FlTitlesData(show: false),
+        lineTouchData: const LineTouchData(
+          touchOnlyOnDataPoints: true,
+        ),
+      );
+
+      final painter = LineChartPainter();
+      final holder =
+          PaintHolder<LineChartData>(data, data, TextScaler.noScaling);
+
+      // Middle data point: (50, 50)
+      final result = painter.getNearestTouchedSpot(
+        viewSize,
+        const Offset(50, 50),
+        barData,
+        0,
+        holder,
+      );
+
+      expect(result, isNotNull);
+      expect(result!.spotIndex, 1);
+
+      // Midpoint of the connecting line, away from the data points.
+      final lineResult = painter.getNearestTouchedSpot(
+        viewSize,
+        const Offset(30, 70),
+        barData,
+        0,
+        holder,
+      );
+
+      expect(lineResult, isNull);
+    });
+
+    test('does not detect touch when dots are hidden', () {
+      const viewSize = Size(100, 100);
+
+      final barData = LineChartBarData(
+        spots: const [
+          FlSpot(1, 1),
+          FlSpot(5, 5),
+          FlSpot(9, 1),
+        ],
+        dotData: const FlDotData(show: false),
+      );
+
+      final data = LineChartData(
+        minX: 0,
+        maxX: 10,
+        minY: 0,
+        maxY: 10,
+        lineBarsData: [barData],
+        titlesData: const FlTitlesData(show: false),
+        lineTouchData: const LineTouchData(
+          touchOnlyOnDataPoints: true,
+        ),
+      );
+
+      final painter = LineChartPainter();
+      final holder =
+          PaintHolder<LineChartData>(data, data, TextScaler.noScaling);
+
+      final result = painter.getNearestTouchedSpot(
+        viewSize,
+        const Offset(50, 50),
+        barData,
+        0,
+        holder,
+      );
+
+      expect(result, isNull);
+    });
+
+    test('does not detect touch on individually hidden dots', () {
+      const viewSize = Size(100, 100);
+
+      final barData = LineChartBarData(
+        spots: const [
+          FlSpot(1, 1),
+          FlSpot(5, 5),
+          FlSpot(9, 1),
+        ],
+        dotData: FlDotData(
+          checkToShowDot: (spot, barData) => spot.x != 5,
+        ),
+      );
+
+      final data = LineChartData(
+        minX: 0,
+        maxX: 10,
+        minY: 0,
+        maxY: 10,
+        lineBarsData: [barData],
+        titlesData: const FlTitlesData(show: false),
+        lineTouchData: const LineTouchData(
+          touchOnlyOnDataPoints: true,
+        ),
+      );
+
+      final painter = LineChartPainter();
+      final holder =
+          PaintHolder<LineChartData>(data, data, TextScaler.noScaling);
+
+      final result = painter.getNearestTouchedSpot(
+        viewSize,
+        const Offset(50, 50),
+        barData,
+        0,
+        holder,
+      );
+
+      expect(result, isNull);
+    });
+
+    test('detects touch on a single data point', () {
+      const viewSize = Size(100, 100);
+
+      final barData = LineChartBarData(
+        spots: const [
+          FlSpot(5, 5),
+        ],
+      );
+
+      final data = LineChartData(
+        minX: 0,
+        maxX: 10,
+        minY: 0,
+        maxY: 10,
+        lineBarsData: [barData],
+        titlesData: const FlTitlesData(show: false),
+        lineTouchData: const LineTouchData(
+          touchOnlyOnDataPoints: true,
+        ),
+      );
+
+      final painter = LineChartPainter();
+      final holder =
+          PaintHolder<LineChartData>(data, data, TextScaler.noScaling);
+
+      final result = painter.getNearestTouchedSpot(
+        viewSize,
+        const Offset(50, 50),
+        barData,
+        0,
+        holder,
+      );
+
+      expect(result, isNotNull);
+      expect(result!.spotIndex, 0);
+    });
+
+    test('detects touch when multiple spots share the same x coordinate', () {
+      const viewSize = Size(100, 100);
+
+      final barData = LineChartBarData(
+        spots: const [
+          FlSpot(5, 2),
+          FlSpot(5, 5),
+          FlSpot(5, 8),
+        ],
+      );
+
+      final data = LineChartData(
+        minX: 0,
+        maxX: 10,
+        minY: 0,
+        maxY: 10,
+        lineBarsData: [barData],
+        titlesData: const FlTitlesData(show: false),
+        lineTouchData: const LineTouchData(
+          touchOnlyOnDataPoints: true,
+        ),
+      );
+
+      final painter = LineChartPainter();
+      final holder =
+          PaintHolder<LineChartData>(data, data, TextScaler.noScaling);
+
+      final result = painter.getNearestTouchedSpot(
+        viewSize,
+        const Offset(50, 50),
+        barData,
+        0,
+        holder,
+      );
+
+      expect(result, isNotNull);
+      expect(result!.spotIndex, 1);
+    });
   });
 
   group('drawGrid()', () {

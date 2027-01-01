@@ -1402,6 +1402,64 @@ class LineChartPainter extends AxisChartPainter<LineChartData> {
     if (!barData.show) {
       return null;
     }
+    final touchData = data.lineTouchData;
+
+    if (touchData.touchOnlyOnDataPoints) {
+      if (!barData.dotData.show) {
+        return null;
+      }
+
+      final barXDelta = getBarLineXLength(barData, viewSize, holder);
+
+      FlSpot? nearestSpot;
+      double? smallestDistance;
+
+      for (var i = 0; i < barData.spots.length; i++) {
+        final spot = barData.spots[i];
+
+        if (spot.isNull() || !barData.dotData.checkToShowDot(spot, barData)) {
+          continue;
+        }
+
+        final x = getPixelX(spot.x, viewSize, holder);
+        final y = getPixelY(spot.y, viewSize, holder);
+        final center = Offset(x, y);
+
+        if (!x.isFinite || !y.isFinite) {
+          continue;
+        }
+        final xPercentInLine = barXDelta == 0 ? 0.0 : (x / barXDelta) * 100;
+        final painter =
+            barData.dotData.getDotPainter(spot, xPercentInLine, barData, i);
+
+        if (!painter.hitTest(
+          spot,
+          touchedPoint,
+          center,
+          touchData.touchSpotThreshold,
+        )) {
+          continue;
+        }
+
+        final distance = (touchedPoint - center).distance;
+
+        if (nearestSpot == null || distance < smallestDistance!) {
+          nearestSpot = spot;
+          smallestDistance = distance;
+        }
+      }
+
+      if (nearestSpot != null) {
+        return TouchLineBarSpot(
+          barData,
+          barDataPosition,
+          nearestSpot,
+          smallestDistance!,
+        );
+      }
+
+      return null;
+    }
 
     /// Find the nearest spot (based on distanceCalculator)
     FlSpot? nearestSpot;
