@@ -185,6 +185,16 @@ class _FakeLinearGradient_11 extends _i1.SmartFake
 /// A class which mocks [Canvas].
 ///
 /// See the documentation for Mockito's code generation for more information.
+class _FakeColor_12 extends _i1.SmartFake implements _i2.Color {
+  _FakeColor_12(
+    Object parent,
+    Invocation parentInvocation,
+  ) : super(
+          parent,
+          parentInvocation,
+        );
+}
+
 class MockCanvas extends _i1.Mock implements _i2.Canvas {
   MockCanvas() {
     _i1.throwOnMissingStub(this);
@@ -1527,6 +1537,50 @@ class MockUtils extends _i1.Mock implements _i9.Utils {
               context,
               providedStyle,
             ],
+          ),
+        ),
+      ) as _i5.TextStyle);
+
+  @override
+  _i2.Color getThemeAwareTooltipColor(_i3.BuildContext? context) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #getThemeAwareTooltipColor,
+          [context],
+        ),
+        returnValue: _FakeColor_12(
+          this,
+          Invocation.method(
+            #getThemeAwareTooltipColor,
+            [context],
+          ),
+        ),
+      ) as _i2.Color);
+
+  @override
+  _i5.TextStyle getThemeAwareTooltipTextStyle(
+    _i3.BuildContext? context,
+    _i5.TextStyle? providedStyle, {
+    bool? preferThemeColor = false,
+  }) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #getThemeAwareTooltipTextStyle,
+          [
+            context,
+            providedStyle,
+          ],
+          {#preferThemeColor: preferThemeColor},
+        ),
+        returnValue: _FakeTextStyle_8(
+          this,
+          Invocation.method(
+            #getThemeAwareTooltipTextStyle,
+            [
+              context,
+              providedStyle,
+            ],
+            {#preferThemeColor: preferThemeColor},
           ),
         ),
       ) as _i5.TextStyle);

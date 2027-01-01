@@ -561,8 +561,15 @@ class BarChartPainter extends AxisChartPainter<BarChartData> {
       return;
     }
 
+    final useDefaultTooltipColor =
+        tooltipData.getTooltipColor == defaultBarTooltipColor;
     final span = TextSpan(
-      style: Utils().getThemeAwareTextStyle(context, tooltipItem.textStyle),
+      style: Utils().getThemeAwareTooltipTextStyle(
+        context,
+        tooltipItem.textStyle,
+        preferThemeColor: useDefaultTooltipColor &&
+            tooltipData.getTooltipItem == defaultBarTooltipItem,
+      ),
       text: tooltipItem.text,
       children: tooltipItem.children,
     );
@@ -714,7 +721,9 @@ class BarChartPainter extends AxisChartPainter<BarChartData> {
     );
 
     /// set tooltip's background color for each rod
-    _bgTouchTooltipPaint.color = tooltipData.getTooltipColor(showOnBarGroup);
+    _bgTouchTooltipPaint.color = useDefaultTooltipColor
+        ? Utils().getThemeAwareTooltipColor(context)
+        : tooltipData.getTooltipColor(showOnBarGroup);
 
     final rotateAngle = tooltipData.rotateAngle;
     final rectRotationOffset =

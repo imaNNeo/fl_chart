@@ -191,6 +191,15 @@ void main() {
       Utils.changeInstance(mockUtils);
       when(mockUtils.getThemeAwareTextStyle(any, any))
           .thenAnswer((realInvocation) => textStyle1);
+      when(
+        mockUtils.getThemeAwareTooltipTextStyle(
+          any,
+          any,
+          preferThemeColor: anyNamed('preferThemeColor'),
+        ),
+      ).thenAnswer((realInvocation) => textStyle1);
+      when(mockUtils.getThemeAwareTooltipColor(any))
+          .thenReturn(const Color(0xFF607D8B));
       when(mockUtils.calculateRotationOffset(any, any))
           .thenAnswer((realInvocation) => Offset.zero);
       when(mockUtils.convertRadiusToSigma(any))
@@ -333,6 +342,15 @@ void main() {
       Utils.changeInstance(mockUtils);
       when(mockUtils.getThemeAwareTextStyle(any, any))
           .thenAnswer((realInvocation) => textStyle1);
+      when(
+        mockUtils.getThemeAwareTooltipTextStyle(
+          any,
+          any,
+          preferThemeColor: anyNamed('preferThemeColor'),
+        ),
+      ).thenAnswer((realInvocation) => textStyle1);
+      when(mockUtils.getThemeAwareTooltipColor(any))
+          .thenReturn(const Color(0xFF607D8B));
       when(mockUtils.calculateRotationOffset(any, any))
           .thenAnswer((realInvocation) => Offset.zero);
       when(mockUtils.convertRadiusToSigma(any))
@@ -440,6 +458,15 @@ void main() {
       Utils.changeInstance(mockUtils);
       when(mockUtils.getThemeAwareTextStyle(any, any))
           .thenAnswer((realInvocation) => textStyle1);
+      when(
+        mockUtils.getThemeAwareTooltipTextStyle(
+          any,
+          any,
+          preferThemeColor: anyNamed('preferThemeColor'),
+        ),
+      ).thenAnswer((realInvocation) => textStyle1);
+      when(mockUtils.getThemeAwareTooltipColor(any))
+          .thenReturn(const Color(0xFF607D8B));
       when(mockUtils.calculateRotationOffset(any, any))
           .thenAnswer((realInvocation) => Offset.zero);
       when(mockUtils.convertRadiusToSigma(any))
@@ -3060,6 +3087,15 @@ void main() {
       Utils.changeInstance(mockUtils);
       when(mockUtils.getThemeAwareTextStyle(any, any))
           .thenAnswer((realInvocation) => textStyle1);
+      when(
+        mockUtils.getThemeAwareTooltipTextStyle(
+          any,
+          any,
+          preferThemeColor: anyNamed('preferThemeColor'),
+        ),
+      ).thenAnswer((realInvocation) => textStyle1);
+      when(mockUtils.getThemeAwareTooltipColor(any))
+          .thenReturn(const Color(0xFF607D8B));
       when(mockUtils.calculateRotationOffset(any, any))
           .thenAnswer((realInvocation) => Offset.zero);
       when(
@@ -3185,6 +3221,15 @@ void main() {
       Utils.changeInstance(mockUtils);
       when(mockUtils.getThemeAwareTextStyle(any, any))
           .thenAnswer((realInvocation) => textStyle1);
+      when(
+        mockUtils.getThemeAwareTooltipTextStyle(
+          any,
+          any,
+          preferThemeColor: anyNamed('preferThemeColor'),
+        ),
+      ).thenAnswer((realInvocation) => textStyle1);
+      when(mockUtils.getThemeAwareTooltipColor(any))
+          .thenReturn(const Color(0xFF607D8B));
       when(mockUtils.calculateRotationOffset(any, any))
           .thenAnswer((realInvocation) => Offset.zero);
       when(
@@ -3296,6 +3341,15 @@ void main() {
       Utils.changeInstance(mockUtils);
       when(mockUtils.getThemeAwareTextStyle(any, any))
           .thenAnswer((realInvocation) => textStyle1);
+      when(
+        mockUtils.getThemeAwareTooltipTextStyle(
+          any,
+          any,
+          preferThemeColor: anyNamed('preferThemeColor'),
+        ),
+      ).thenAnswer((realInvocation) => textStyle1);
+      when(mockUtils.getThemeAwareTooltipColor(any))
+          .thenReturn(const Color(0xFF607D8B));
       when(mockUtils.calculateRotationOffset(any, any))
           .thenAnswer((realInvocation) => Offset.zero);
       when(
@@ -3418,6 +3472,15 @@ void main() {
       Utils.changeInstance(mockUtils);
       when(mockUtils.getThemeAwareTextStyle(any, any))
           .thenAnswer((realInvocation) => textStyle1);
+      when(
+        mockUtils.getThemeAwareTooltipTextStyle(
+          any,
+          any,
+          preferThemeColor: anyNamed('preferThemeColor'),
+        ),
+      ).thenAnswer((realInvocation) => textStyle1);
+      when(mockUtils.getThemeAwareTooltipColor(any))
+          .thenReturn(const Color(0xFF607D8B));
       when(mockUtils.calculateRotationOffset(any, any))
           .thenAnswer((realInvocation) => Offset.zero);
       when(
@@ -3543,6 +3606,15 @@ void main() {
       Utils.changeInstance(mockUtils);
       when(mockUtils.getThemeAwareTextStyle(any, any))
           .thenAnswer((realInvocation) => textStyle1);
+      when(
+        mockUtils.getThemeAwareTooltipTextStyle(
+          any,
+          any,
+          preferThemeColor: anyNamed('preferThemeColor'),
+        ),
+      ).thenAnswer((realInvocation) => textStyle1);
+      when(mockUtils.getThemeAwareTooltipColor(any))
+          .thenReturn(const Color(0xFF607D8B));
       when(mockUtils.calculateRotationOffset(any, any))
           .thenAnswer((realInvocation) => Offset.zero);
 
@@ -3648,6 +3720,15 @@ void main() {
         Utils.changeInstance(mockUtils);
         when(mockUtils.getThemeAwareTextStyle(any, any))
             .thenAnswer((realInvocation) => textStyle1);
+        when(
+          mockUtils.getThemeAwareTooltipTextStyle(
+            any,
+            any,
+            preferThemeColor: anyNamed('preferThemeColor'),
+          ),
+        ).thenAnswer((realInvocation) => textStyle1);
+        when(mockUtils.getThemeAwareTooltipColor(any))
+            .thenReturn(const Color(0xFF607D8B));
         when(mockUtils.calculateRotationOffset(any, any))
             .thenAnswer((realInvocation) => Offset.zero);
         final lineChartPainter = LineChartPainter();

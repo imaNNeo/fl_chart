@@ -164,7 +164,10 @@ class CandlestickChartPainter extends AxisChartPainter<CandlestickChartData> {
     }
 
     final span = TextSpan(
-      style: Utils().getThemeAwareTextStyle(context, tooltipItem.textStyle),
+      style: Utils().getThemeAwareTooltipTextStyle(
+        context,
+        tooltipItem.textStyle,
+      ),
       text: tooltipItem.text,
       children: tooltipItem.children,
     );
@@ -266,7 +269,10 @@ class CandlestickChartPainter extends AxisChartPainter<CandlestickChartData> {
       bottomRight: tooltipData.tooltipBorderRadius.bottomRight,
     );
 
-    _bgTouchTooltipPaint.color = tooltipData.getTooltipColor(showOnSpot);
+    _bgTouchTooltipPaint.color =
+        tooltipData.getTooltipColor == defaultCandlestickTooltipColor
+            ? Utils().getThemeAwareTooltipColor(context)
+            : tooltipData.getTooltipColor(showOnSpot);
 
     final rotateAngle = tooltipData.rotateAngle;
     final rectRotationOffset =

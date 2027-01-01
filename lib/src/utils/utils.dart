@@ -1,5 +1,9 @@
 import 'dart:math' as math;
 
+// Reads the app's Material theme for default tooltip colors.
+// TODO(imaNNeo): Drop it when package:flutter/material.dart is removed from Flutter.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart' show Theme, TooltipTheme;
 import 'package:flutter/widgets.dart';
 
 class Utils {
@@ -297,6 +301,45 @@ class Utils {
           .merge(const TextStyle(fontWeight: FontWeight.bold));
     }
     return effectiveTextStyle!;
+  }
+
+  /// Returns the default tooltip background [Color] from the ambient
+  /// [TooltipTheme] (when its [TooltipThemeData.decoration] is a
+  /// [BoxDecoration] with a non-null color), falling back to the ambient
+  /// [Theme]'s [ColorScheme.inverseSurface].
+  Color getThemeAwareTooltipColor(BuildContext context) {
+    final decoration = TooltipTheme.of(context).decoration;
+    if (decoration is BoxDecoration && decoration.color != null) {
+      return decoration.color!;
+    }
+    return Theme.of(context).colorScheme.inverseSurface;
+  }
+
+  /// Returns a [TextStyle] for tooltip content based on the ambient
+  /// [TooltipTheme] and [providedStyle].
+  ///
+  /// When [preferThemeColor] is `true`, the text color from
+  /// [TooltipThemeData.textStyle] (falling back to the ambient [Theme]'s
+  /// [ColorScheme.onInverseSurface]) overrides [providedStyle]'s color.
+  TextStyle getThemeAwareTooltipTextStyle(
+    BuildContext context,
+    TextStyle? providedStyle, {
+    bool preferThemeColor = false,
+  }) {
+    final tooltipTextStyle = TooltipTheme.of(context).textStyle;
+    var baseStyle = providedStyle;
+    if (preferThemeColor) {
+      final themeColor = tooltipTextStyle?.color ??
+          Theme.of(context).colorScheme.onInverseSurface;
+      baseStyle = (providedStyle ?? const TextStyle()).copyWith(
+        color: themeColor,
+      );
+    }
+    var effectiveTextStyle = baseStyle;
+    if (tooltipTextStyle != null && (baseStyle == null || baseStyle.inherit)) {
+      effectiveTextStyle = tooltipTextStyle.merge(baseStyle);
+    }
+    return getThemeAwareTextStyle(context, effectiveTextStyle);
   }
 
   /// Finds the best initial interval value
